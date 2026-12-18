@@ -1,0 +1,15 @@
+import { keepSettings, serviceDb, setSetting } from "../../../backend/tests/support";
+
+/**
+ * Forgets login and order attempts from earlier runs, and keeps the restaurant
+ * open while the tests order. Returns what puts the settings back afterwards.
+ */
+export default async function globalSetup() {
+  const db = serviceDb();
+  await db.from("rate_limits").delete().neq("key", "");
+  const restore = await keepSettings(["opening_hours", "ordering_paused", "whatsapp_number", "delivery"]);
+  await setSetting("opening_hours", { open: "00:00", close: "00:00" });
+  await setSetting("ordering_paused", false);
+
+  return restore;
+}

@@ -1,0 +1,110 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { authorize } from "@/lib/auth/session";
+import { orderError } from "@/lib/orders/status";
+import { whatsappLink } from "@/lib/orders/whatsapp";
+import { withinRateLimit } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { mobileSchema, phoneCodeSchema, posOrderSchema } from "@/lib/validation";
+
+export type PosResult =
+  | { ok: true; orderNo: number; totalPaise: number }
+  | { ok: false; message: string; fieldErrors?: Record<string, string[] | undefined> };
+
+export async function placeCounterOrder(input: unknown): Promise<PosResult> {
+  const ctx = await authorize("manageOrders");
+  if (!ctx) return { ok: false, message: orderError("not_allowed") };
+  const parsed = posOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Please check the form.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+  const order = parsed.data;
+  const db = createAdminClient();
+
+  let tableCode: string | null = null;
+  if (order.kind === "table") {
+    const { data } = await db.from("restaurant_tables").select("code").eq("id", order.tableId!).maybeSingle();
+    tableCode = data?.code ?? null;
+  }
+
+  // place_order works out every price itself and checks the staff role again.
+  const { data, error } = await db.rpc("place_order", {
+    p_order: {
+      idempotency_key: order.key,
+      type: order.kind === "table" ? "dine_in" : "takeaway",
+      table_code: tableCode,
+      name: order.name,
+      phone: order.phone,
+      note: order.note,
+      payment_method: "shop",
+      discount_paise: order.discount,
+      coupon: order.coupon,
+      points: order.points,
+      paid: order.paid,
+    },
+    p_lines: order.lines,
+    p_staff_id: ctx.staff.id,
+  });
+  if (error) return { ok: false, message: orderError(error.message, error.details) };
+
+  revalidatePath("/admin", "layout");
+  const saved = data as { order_no: number; total_paise: number };
+  return { ok: true, orderNo: saved.order_no, totalPaise: saved.total_paise };
+}
+
+/** What a coupon would take off, so the right money is asked for. */
+export async function quoteCounterCoupon(code: string, subtotalPaise: number, phone: string) {
+  const ctx = await authorize("manageOrders");
+  if (!ctx) return { ok: false as const, message: orderError("not_allowed") };
+  const number = mobileSchema.safeParse(phone);
+  const { data, error } = await createAdminClient().rpc("coupon_discount", {
+    p_code: code.slice(0, 20),
+    p_subtotal: Math.max(0, Math.trunc(subtotalPaise)),
+    p_phone: (number.success ? number.data : null) as string,
+    p_check_phone: true,
+  });
+  if (error) return { ok: false as const, message: orderError(error.message, error.details) };
+  return { ok: true as const, offPaise: data };
+}
+
+export async function pointsFor(phone: string) {
+  const ctx = await authorize("manageOrders");
+  const number = mobileSchema.safeParse(phone);
+  if (!ctx || !number.success) return { ok: false as const, message: "Enter the customer's 10-digit mobile number." };
+  const { data, error } = await ctx.supabase
+    .from("customers")
+    .select("loyalty_transactions(points)")
+    .eq("phone", number.data)
+    .maybeSingle();
+  if (error) return { ok: false as const, message: "The points could not be read." };
+  return { ok: true as const, balance: data?.loyalty_transactions.reduce((sum, row) => sum + row.points, 0) ?? 0 };
+}
+
+/** Makes a code and the WhatsApp message that takes it to the customer's phone. */
+export async function sendPointsCode(phone: string) {
+  const ctx = await authorize("manageOrders");
+  const number = mobileSchema.safeParse(phone);
+  if (!ctx || !number.success) return { ok: false as const, message: "Enter the customer's 10-digit mobile number." };
+  if (!(await withinRateLimit(`code:${number.data}`, 5, 600))) {
+    return { ok: false as const, message: "Too many codes for this number. Wait a few minutes." };
+  }
+  const { data, error } = await ctx.supabase.rpc("make_phone_code", { p_phone: number.data });
+  if (error) return { ok: false as const, message: "The code could not be made." };
+  const text = `Your FOOD CODE points code is ${data}. Tell it to our counter to use your points. It works for 10 minutes.`;
+  return { ok: true as const, url: whatsappLink(number.data, text) };
+}
+
+export async function confirmPointsCode(phone: string, code: string) {
+  const ctx = await authorize("manageOrders");
+  const parsed = phoneCodeSchema.safeParse({ phone, code });
+  if (!ctx || !parsed.success) return { ok: false as const, message: "Enter the 6 digits." };
+  const { data, error } = await ctx.supabase.rpc("check_phone_code", { p_phone: parsed.data.phone, p_code: parsed.data.code });
+  if (error || !data) return { ok: false as const, message: "That code is not right, or it has run out." };
+  return { ok: true as const };
+}

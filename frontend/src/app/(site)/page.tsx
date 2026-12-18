@@ -1,0 +1,285 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { AddDish } from "@/components/site/add-dish";
+import { DishPicture } from "@/components/site/dish-picture";
+import { FeastButton } from "@/components/site/feast-button";
+import { HeroTable } from "@/components/site/hero-table";
+import { MenuUnavailable, PageLoading } from "@/components/site/loading";
+import { Reveal } from "@/components/site/motion";
+import { SyncCatalog } from "@/components/site/sync-catalog";
+import { Table2D } from "@/components/site/table-2d";
+import { Ticker } from "@/components/site/ticker";
+import { Wok } from "@/components/site/wok";
+import { formatPaise } from "@/lib/money";
+import { getCatalog, getOffers, getSiteInfo, siteUrl } from "@/lib/site/data";
+import { formatTime } from "@/lib/site/hours";
+import type { Category, Dish } from "@/lib/site/types";
+
+const HEADING = "font-display text-4xl leading-none font-bold uppercase sm:text-6xl";
+const BUTTON = "inline-flex min-h-12 items-center rounded-full px-6 font-bold uppercase";
+const SECTION = "mx-auto max-w-6xl px-4 py-14 sm:py-20";
+const DRINKS = /drink|beverage|cooler|shake|juice|lassi/i;
+
+const startingPrice = (category: Category) =>
+  Math.min(...category.dishes.flatMap((dish) => [dish.pricePaise, ...dish.sizes.map((size) => size.pricePaise)]));
+
+function DishCards({ dishes }: { dishes: Dish[] }) {
+  return (
+    <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {dishes.map((dish, i) => (
+        <li key={dish.id}>
+          <Reveal delay={(i % 4) * 0.08} className="flex h-full flex-col items-center gap-3 rounded-3xl bg-white p-4 text-center text-ink shadow-xl">
+            <DishPicture photo={dish.photo} art={dish.art} size={220} className="w-3/4" />
+            <h3 className="font-display text-xl font-bold uppercase">{dish.name}</h3>
+            <AddDish dish={dish} className="mt-auto items-center" />
+          </Reveal>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function HomeContent() {
+  const [catalog, info, offers] = await Promise.all([getCatalog(), getSiteInfo(), getOffers()]);
+  if (!catalog) return <MenuUnavailable />;
+
+  const food = catalog.categories.filter((category) => !DRINKS.test(category.name));
+  const drinks = catalog.categories.filter((category) => DRINKS.test(category.name)).flatMap((c) => c.dishes);
+  const dishes = catalog.categories.flatMap((category) => category.dishes);
+  const photos = dishes.filter((dish) => dish.photo);
+  // One dish from each of the last six sections that has something in stock.
+  const hero = food
+    .flatMap((category) => {
+      const dish = category.dishes.find((entry) => !entry.soldOut);
+      return dish ? [{ ...dish, category: category.name }] : [];
+    })
+    .slice(-6);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: "FOOD CODE",
+    url: siteUrl,
+    menu: `${siteUrl}/menu`,
+    servesCuisine: "Indo-Chinese",
+    ...(info.address ? { address: info.address } : {}),
+    ...(info.phone ? { telephone: info.phone } : {}),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <SyncCatalog catalog={catalog} />
+
+      {hero.length > 0 ? (
+        // The spinning ring's corners stick out past a phone screen, so clip them.
+        <div className="overflow-hidden bg-[radial-gradient(circle_at_75%_40%,#2c4a0f_0%,#0d100c_60%)]">
+          <HeroTable dishes={hero} />
+        </div>
+      ) : (
+        <p className="px-4 py-24 text-center">The menu is being updated. Please check back soon.</p>
+      )}
+
+      <Ticker words={["Code it. Crave it.", ...catalog.categories.map((category) => category.name)]} />
+
+      {offers.length > 0 ? (
+        <section aria-label="Offers" className={SECTION}>
+          <h2 className={`${HEADING} text-gold`}>Offers</h2>
+          <ul className="mt-8 grid gap-4 md:grid-cols-3">
+            {offers.map((offer) => (
+              <li key={offer.id}>
+                <Reveal className="h-full rounded-3xl border-2 border-dashed border-gold p-6">
+                  <h3 className="font-display text-2xl font-bold uppercase">{offer.title}</h3>
+                  {offer.body ? <p className="mt-2 text-white/80">{offer.body}</p> : null}
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-label="Set your table" className="bg-cream text-ink">
+        <div className={`${SECTION} grid items-center gap-8 md:grid-cols-2`}>
+          <Reveal>
+            <h2 className={HEADING}>
+              Set your own <span className="text-[#3f7d12]">table.</span>
+            </h2>
+            <p className="mt-4 max-w-md text-lg">
+              Pick your dishes and watch them land on a table for four, in 3D. See the total before you sit down.
+            </p>
+            <Link href="/set-your-table" className={`${BUTTON} mt-6 bg-ink text-white hover:bg-[#3f7d12]`}>
+              Set your table
+            </Link>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <Table2D
+              className="mx-auto w-full max-w-md"
+              plates={hero.slice(0, 4).map((dish) => ({
+                key: dish.id,
+                name: dish.name,
+                art: dish.art,
+                photo: dish.photo,
+                small: false,
+              }))}
+            />
+          </Reveal>
+        </div>
+      </section>
+
+      <section aria-label="Kitchen" className="bg-[radial-gradient(circle_at_70%_80%,#4a1d0b_0%,#0d100c_60%)]">
+        <div className={`${SECTION} grid items-center gap-8 md:grid-cols-2`}>
+          <Reveal>
+            <h2 className={HEADING}>
+              Hot from <span className="text-gold">the wok.</span>
+            </h2>
+            <p className="mt-4 max-w-md text-lg text-white/85">
+              Soups, starters, fried rice and noodles. Veg and non-veg, in half and full plates.
+            </p>
+            <Link href="/menu" className={`${BUTTON} mt-6 bg-gold text-ink hover:bg-leaf`}>
+              See the menu
+            </Link>
+          </Reveal>
+          <Wok className="mx-auto w-full max-w-md" />
+        </div>
+      </section>
+
+      <section aria-label="Menu sections" className={SECTION}>
+        <h2 className={HEADING}>
+          Explore our <span className="text-leaf">menu.</span>
+        </h2>
+        <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {food.map((category, i) => (
+            <li key={category.id}>
+              <Reveal delay={(i % 4) * 0.08} className="h-full">
+                <Link
+                  href={`/menu#${category.slug}`}
+                  className="group flex h-full flex-col items-center gap-2 rounded-3xl border border-white/15 bg-white/5 p-4 text-center transition hover:-translate-y-1 hover:border-leaf hover:bg-white/10"
+                >
+                  <DishPicture
+                    photo={category.dishes[0].photo}
+                    art={category.dishes[0].art}
+                    size={160}
+                    className="w-3/4 transition duration-500 group-hover:rotate-45"
+                  />
+                  <span className="font-display text-xl font-bold uppercase">{category.name}</span>
+                  <span className="text-sm text-white/75">
+                    {category.dishes.length} dishes · from {formatPaise(startingPrice(category))}
+                  </span>
+                </Link>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-label="Book a table" className="bg-leaf text-ink">
+        <div className={`${SECTION} flex flex-col items-center gap-4 text-center`}>
+          <Reveal>
+            <h2 className={HEADING}>Keep a table for you.</h2>
+            <p className="mx-auto mt-3 max-w-md text-lg font-semibold">
+              Choose the day, the time and your table. We will confirm it.
+            </p>
+            <Link href="/book" className={`${BUTTON} mt-5 bg-ink text-white hover:bg-white hover:text-ink`}>
+              Book a table
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {catalog.feasts.length > 0 ? (
+        <section aria-label="Feasts" className="bg-cream text-ink">
+          <div className={SECTION}>
+            <h2 className={HEADING}>Sharing feasts</h2>
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {catalog.feasts.map((feast) => (
+                <li key={feast.id}>
+                  <Reveal className="flex h-full flex-col gap-2 rounded-3xl bg-white p-5 shadow-xl">
+                    {feast.photo ? (
+                      <Image src={feast.photo} alt="" width={320} height={220} className="h-40 w-full rounded-2xl object-cover" />
+                    ) : null}
+                    <h3 className="font-display text-2xl font-bold uppercase">{feast.name}</h3>
+                    <p className="text-sm font-semibold">{[feast.serves, feast.tag].filter(Boolean).join(" · ")}</p>
+                    <ul className="text-sm">
+                      {feast.includes.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-auto text-xl font-bold text-[#b3261e]">{formatPaise(feast.pricePaise)}</p>
+                    <FeastButton id={feast.id} name={feast.name} soldOut={feast.soldOut} />
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
+      {drinks.length > 0 ? (
+        <section aria-label="Drinks" className={SECTION}>
+          <h2 className={HEADING}>Drinks</h2>
+          <DishCards dishes={drinks} />
+        </section>
+      ) : null}
+
+      {photos.length > 0 ? (
+        <section aria-label="Gallery" className={SECTION}>
+          <h2 className={HEADING}>Gallery</h2>
+          <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {photos.slice(0, 8).map((dish) => (
+              <li key={dish.id}>
+                <Reveal>
+                  <figure className="group overflow-hidden rounded-3xl">
+                    <Image
+                      src={dish.photo!}
+                      alt={dish.name}
+                      width={400}
+                      height={400}
+                      className="aspect-square w-full object-cover transition duration-500 group-hover:scale-110"
+                    />
+                    <figcaption className="sr-only">{dish.name}</figcaption>
+                  </figure>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-label="Visit us" className="bg-leaf text-ink">
+        <div className={`${SECTION} flex flex-col items-center gap-4 text-center`}>
+          <h2 className={HEADING}>Bring your hunger.</h2>
+          {info.seatingNote ? <p className="text-xl font-semibold">{info.seatingNote}</p> : null}
+          {info.hours ? (
+            <p className="font-semibold">
+              Open {formatTime(info.hours.open)} to {formatTime(info.hours.close)}
+            </p>
+          ) : null}
+          <Link href="/contact" className={`${BUTTON} bg-ink text-white`}>
+            Visit us
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <div className="intro" aria-hidden="true">
+        <p className="intro-logo font-display text-6xl font-bold sm:text-8xl">
+          FOOD <span className="text-leaf">CODE</span>
+        </p>
+        <span className="intro-bar" />
+      </div>
+      <Suspense fallback={<PageLoading />}>
+        <HomeContent />
+      </Suspense>
+    </>
+  );
+}
