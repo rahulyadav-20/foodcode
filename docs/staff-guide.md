@@ -16,7 +16,10 @@ How to use the staff screens. Read the part for your job, and "Everyone" first.
 
 ### Start of the shift
 
-1. Press **Turn sound on** so you hear new orders.
+1. Press **Turn sound on** so you hear new orders. A new order sets off a
+   **siren** that turns loud after 5 seconds, when an Android phone also starts to
+   vibrate (an iPhone cannot). It stops when someone deals with the
+   order, or when you press **Stop siren**. Keep the volume up and the screen on.
 2. Check that the shop is open. Only the owner or manager can press **Open shop**.
 
 ### A new order from the website (Orders)
@@ -111,6 +114,9 @@ You see only **Inventory**.
   day they leave. Do not share logins.
 - Owner: a red box on Overview that says the website **had errors** means
   something broke. Send what it says to whoever looks after your website.
+- **Database** (owner only) shows the stored records, with **Query** to get lists
+  and totals. Use the normal screens first: deleting there cannot be undone with a
+  button. Make a backup before deleting a lot.
 - Make a backup often (see "Backups" in the README) and keep a copy somewhere
   else.
 

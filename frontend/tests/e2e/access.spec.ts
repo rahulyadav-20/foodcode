@@ -14,7 +14,7 @@ import {
 import { signIn } from "./helpers";
 
 test("signed-out visitors are sent to the login screen", async ({ page }) => {
-  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
+  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/data", "/admin/data/query", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -69,6 +69,9 @@ test.describe("kitchen role", () => {
       "/admin/tables",
       "/admin/bookings",
       "/admin/customers",
+      "/admin/data",
+      "/admin/data/orders",
+      "/admin/data/query",
       "/admin/reports",
       "/admin/inventory",
       "/admin/expenses",
@@ -197,6 +200,7 @@ const SCREENS: Record<string, [path: string, heading: string]> = {
   Website: ["/admin/website", "Website"],
   Tables: ["/admin/tables", "Tables"],
   Settings: ["/admin/settings", "Settings"],
+  Database: ["/admin/data", "Database"],
   Attendance: ["/admin/attendance", "Attendance"],
   Staff: ["/admin/staff", "Staff"],
 };
@@ -205,7 +209,7 @@ const EVERYTHING = Object.keys(SCREENS);
 /** Who sees what, in the order the menu shows it. */
 const ACCESS = {
   owner: EVERYTHING,
-  manager: EVERYTHING.filter((label) => label !== "Staff"),
+  manager: EVERYTHING.filter((label) => label !== "Staff" && label !== "Database"),
   cashier: ["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"],
   kitchen: ["Kitchen", "Attendance"],
   store_keeper: ["Inventory", "Attendance"],
@@ -257,7 +261,7 @@ test("on a phone the daily screens are in a row and the rest are under More", as
       "Customers",
       "Closing",
     ]);
-    await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings"]);
+    await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings", "Database"]);
     await nav.getByRole("link", { name: "Reports" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
     await expect(more).toHaveAttribute("aria-expanded", "false");

@@ -21,6 +21,7 @@ const PERMISSIONS = {
   viewDeliveries: ["owner", "manager", "rider"],
   manageMenu: ["owner", "manager"],
   manageStaff: ["owner"],
+  manageData: ["owner"],
   manageWebsite: ["owner", "manager"],
   manageOrders: ["owner", "manager", "cashier"],
   manageCustomers: ["owner", "manager", "cashier"],
@@ -37,6 +38,15 @@ export type Permission = keyof typeof PERMISSIONS;
 
 export function can(role: Role, permission: Permission): boolean {
   return (PERMISSIONS[permission] as readonly Role[]).includes(role);
+}
+
+export type Watch = "counter" | "kitchen" | "rider";
+
+/** What this role's screens listen for, if anything. */
+export function watchFor(role: Role): Watch | null {
+  if (can(role, "manageOrders")) return "counter";
+  if (can(role, "viewKitchen")) return "kitchen";
+  return can(role, "viewDeliveries") ? "rider" : null;
 }
 
 export function homePathFor(role: Role): string {

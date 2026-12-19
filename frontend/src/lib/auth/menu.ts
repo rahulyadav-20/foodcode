@@ -49,6 +49,7 @@ const MENU: { title: string; tone: Tone; links: (MenuLink & { permission?: Permi
       { href: "/admin/website", label: "Website", permission: "manageWebsite" },
       { href: "/admin/tables", label: "Tables", permission: "manageTables" },
       { href: "/admin/settings", label: "Settings", permission: "manageWebsite" },
+      { href: "/admin/data", label: "Database", permission: "manageData" },
     ],
   },
   {

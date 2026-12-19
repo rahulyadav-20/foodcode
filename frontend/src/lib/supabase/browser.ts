@@ -3,16 +3,16 @@ import { createBrowserClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
 
+const THIS_COMPUTER = ["127.0.0.1", "localhost"];
+
 /**
- * On a phone on the same Wi-Fi, "127.0.0.1" means the phone itself. A database
- * that runs on this computer is then reached at the address the page came from.
+ * The browser's own connection to the database, only for hearing of changes at
+ * once. Null when the database is on this computer and the page was opened on
+ * another device: the database is meant to be reached from this computer only,
+ * and such a screen asks the website every few seconds instead.
  */
 export function createClient() {
   const url = new URL(publicEnv.supabaseUrl);
-  // The session cookie is named after the address the server uses. Keep that name.
-  const name = `sb-${url.hostname.split(".")[0]}-auth-token`;
-  const local = ["127.0.0.1", "localhost"].includes(url.hostname);
-  // Only on plain http: a secure page may not call an http address.
-  if (local && window.location.protocol === "http:") url.hostname = window.location.hostname;
-  return createBrowserClient<Database>(url.origin, publicEnv.supabaseKey, { cookieOptions: { name } });
+  if (THIS_COMPUTER.includes(url.hostname) && !THIS_COMPUTER.includes(window.location.hostname)) return null;
+  return createBrowserClient<Database>(url.origin, publicEnv.supabaseKey);
 }

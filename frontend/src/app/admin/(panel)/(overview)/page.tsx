@@ -30,6 +30,8 @@ function describe(action: string, details: unknown): string {
   if (action === "staff_created") return `created a staff account for ${d.name}`;
   if (action === "staff_updated") return `updated the staff account of ${d.name}`;
   if (action === "customer_updated") return `updated the notes of ${d.name}`;
+  if (action === "data_changed") return `edited a row of ${d.table} on the Database screen`;
+  if (action === "data_deleted") return `deleted a row of ${d.table} on the Database screen`;
   if (action === "setting_changed") return "changed a setting";
   if (action === "day_closed" || action === "day_reclosed") {
     return `closed ${d.day}${action === "day_reclosed" ? " again" : ""}: counted ${formatPaise(Number(d.counted_paise))} of ${formatPaise(Number(d.expected_paise))}`;

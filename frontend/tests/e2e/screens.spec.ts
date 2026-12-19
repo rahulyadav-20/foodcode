@@ -151,6 +151,10 @@ for (const size of SIZES) {
       ["closing", "/admin/closing", "Day closing"],
       ["settings", "/admin/settings", "Settings"],
       ["tables", "/admin/tables", "Tables"],
+      ["data", "/admin/data", "Database"],
+      ["data-table", "/admin/data/orders", "orders"],
+      ["data-query", "/admin/data/query", "Query"],
+      ["data-history", "/admin/data/history", "History"],
     ];
     for (const [name, path, heading] of screens) {
       await page.goto(path);

@@ -4,19 +4,12 @@
  */
 import { crc32, deflateRawSync } from "node:zlib";
 
+import { csvField } from "@/lib/csv";
 import type { Cell, Column, Sheet } from "./report";
 
 /** Paise are written as rupees. */
 const value = (cell: Cell, column: Column) => (column.type === "money" && typeof cell === "number" ? cell / 100 : cell);
 const heading = (column: Column) => (column.type === "money" ? `${column.header} (₹)` : column.header);
-
-function csvField(cell: Cell): string {
-  if (cell === null) return "";
-  let text = String(cell);
-  // A spreadsheet must not run text that looks like a formula.
-  if (typeof cell === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
 
 export function toCsv(sheets: Sheet[]): string {
   const lines = sheets.flatMap((sheet) => [

@@ -43,6 +43,12 @@ export function PeriodTabs({ path, current, keep = "" }: { path: string; current
   );
 }
 
+export const DATA_LINKS = [
+  { href: "/admin/data", label: "Tables" },
+  { href: "/admin/data/query", label: "Query" },
+  { href: "/admin/data/history", label: "History" },
+];
+
 export const INVENTORY_LINKS = [
   { href: "/admin/inventory", label: "Stock" },
   { href: "/admin/inventory/purchases", label: "Purchases" },

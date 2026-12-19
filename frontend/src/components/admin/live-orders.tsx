@@ -1,45 +1,50 @@
 "use client";
 
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Watch } from "@/lib/auth/roles";
+import type { News } from "@/lib/live";
+import { startAlarm, startSiren } from "@/lib/siren";
 import { createClient } from "@/lib/supabase/browser";
 
 const PREFERENCE = "fc-alert-sound";
 const ALERT = "flex min-h-11 items-center rounded-lg px-3 font-bold text-white max-sm:px-2 max-sm:text-sm";
 const ORDERS_ALERT = `${ALERT} bg-[#b3261e]`;
 const BOOKINGS_ALERT = `${ALERT} bg-[#1b64be]`;
-
-/** Two short notes, made by the browser, so no sound file is needed. */
-function beep(context: AudioContext) {
-  [880, 1320].forEach((frequency, i) => {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const at = context.currentTime + i * 0.22;
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.4, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(at);
-    oscillator.stop(at + 0.22);
-  });
-}
+const STOP =
+  "flex min-h-11 items-center gap-2 rounded-lg border-2 border-[#b3261e] bg-white px-3 text-sm font-bold text-[#b3261e]";
 
 /**
  * Watches for changes to orders and tables. It refreshes the screen at once, and
  * rings for each new order or booking: unanswered ones at the counter, accepted
  * orders in the kitchen, which also hears when a cooking time runs out. A rider
  * hears of food to pick up and of a delivery given to them.
+ *
+ * The siren goes on until what set it off has been dealt with, on any device,
+ * or someone presses "Stop siren". A phone that can vibrate joins in once the
+ * siren turns loud.
  */
-export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }) {
+export function LiveOrders({ watch }: { watch: Watch }) {
   const router = useRouter();
   const [count, setCount] = useState(0);
   const [bookings, setBookings] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
+  const [ringing, setRinging] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const bell = useRef<HTMLButtonElement>(null);
+  const stopSiren = useRef<(() => void) | null>(null);
+  // What the siren is going for.
+  const ringingFor = useRef<string[]>([]);
+
+  const quiet = useCallback(() => {
+    stopSiren.current?.();
+    stopSiren.current = null;
+    ringingFor.current = [];
+    setRinging(false);
+  }, []);
 
   // Browsers only allow sound after a touch or click on the page.
   const startSound = async () => {
@@ -58,7 +63,10 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }
       // No storage: the staff member turns it on each visit.
     }
     if (!wanted) return;
-    const onTouch = () => void startSound();
+    const onTouch = (event: PointerEvent) => {
+      // The bell does this itself: here too, that same press would turn sound off.
+      if (!bell.current?.contains(event.target as Node)) void startSound();
+    };
     window.addEventListener("pointerdown", onTouch, { once: true });
     return () => window.removeEventListener("pointerdown", onTouch);
   }, []);
@@ -68,55 +76,39 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }
     let stopped = false;
     let seen: Set<string> | null = null;
     let lastPing: number | null = null;
+    let asked = 0;
+    let heard = 0;
 
-    const newOrders = async (): Promise<string[] | null> => {
-      if (watch === "rider") {
-        const { data } = await supabase.rpc("rider_orders");
-        const orders = (data as unknown as { orders: { id: string; status: string; mine: boolean }[] } | null)?.orders;
-        // Keyed by why it rings, so a delivery given to them rings again when it is ready.
-        return orders
-          ? orders.flatMap((o) => [
-              ...(o.status === "ready" ? [`ready ${o.id}`] : []),
-              ...(o.mine && o.status !== "ready" && o.status !== "out_for_delivery" ? [`mine ${o.id}`] : []),
-            ])
-          : null;
+    const sound = (fresh: string[], waiting: Set<string>) => {
+      ringingFor.current = ringingFor.current.filter((id) => waiting.has(id));
+      if (!ringingFor.current.length) quiet();
+      const context = audio.current;
+      if (!fresh.length || context?.state !== "running") return;
+      // A delivery still cooking needs nothing done yet: a short ring is enough.
+      const urgent = fresh.filter((id) => !id.startsWith("mine "));
+      if (urgent.length) {
+        ringingFor.current.push(...urgent);
+        stopSiren.current ??= startAlarm(context);
+        setRinging(true);
+      } else if (!stopSiren.current) {
+        startAlarm(context, 10);
       }
-      if (watch === "counter") {
-        // One waiting for its UPI payment is new too: someone has to check the money.
-        const { data } = await supabase.from("orders").select("id").in("status", ["waiting", "payment_pending"]);
-        return data?.map((order) => order.id) ?? null;
-      }
-      const { data } = await supabase.rpc("kitchen_orders");
-      if (!data) return null;
-      const orders = data as { id: string; status: string; cook_minutes: number; cooking_since: string | null }[];
-      // It rings for a new order, and again when one runs out of cooking time.
-      return orders.flatMap((o) => {
-        if (o.status === "accepted") return [o.id];
-        const late = o.status === "preparing" && o.cooking_since && Date.parse(o.cooking_since) + o.cook_minutes * 60_000 <= Date.now();
-        return late ? [`late ${o.id}`] : [];
-      });
-    };
-
-    const newBookings = async (): Promise<string[] | null> => {
-      if (watch !== "counter") return [];
-      const { data } = await supabase
-        .from("reservations")
-        .select("id")
-        .eq("status", "pending")
-        .gt("ends_at", new Date().toISOString());
-      return data?.map((booking) => booking.id) ?? null;
     };
 
     const look = async () => {
-      const [ids, requests, ping] = await Promise.all([
-        newOrders(),
-        newBookings(),
-        supabase.from("order_pings").select("id").order("id", { ascending: false }).limit(1).maybeSingle(),
-      ]);
-      if (stopped || !ids || !requests) return;
-      const all = [...ids, ...requests];
-      if (seen && all.some((id) => !seen!.has(id)) && audio.current?.state === "running") beep(audio.current);
+      const turn = ++asked;
+      // Signed out, the answer is a redirect to the login page: not followed.
+      const answer = await fetch("/admin/live", { cache: "no-store", redirect: "manual" }).catch(() => null);
+      if (!answer?.ok) return;
+      const news = (await answer.json()) as News;
+      // An answer that was overtaken would undo a newer one.
+      if (stopped || turn < heard) return;
+      heard = turn;
+      const ids = news.orders;
+      const all = [...ids, ...news.bookings];
+      const fresh = seen ? all.filter((id) => !seen!.has(id)) : [];
       seen = new Set(all);
+      sound(fresh, seen);
       // A rider's number is the food waiting for them.
       // The kitchen's number is the new orders alone.
       setCount(
@@ -124,41 +116,45 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }
           ? ids.filter((id) => id.startsWith("ready ")).length
           : ids.filter((id) => !id.startsWith("late ")).length,
       );
-      setBookings(requests.length);
+      setBookings(news.bookings.length);
       // Something changed since the last look: read the screen again.
-      const latest = ping.data?.id ?? 0;
-      if (lastPing !== null && latest !== lastPing) router.refresh();
-      lastPing = latest;
+      if (lastPing !== null && news.ping !== lastPing) router.refresh();
+      lastPing = news.ping;
     };
 
-    const channel = supabase.channel("order-pings");
+    const channel = supabase?.channel("order-pings");
     void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (stopped || !data.session) return;
-      await supabase.realtime.setAuth(data.session.access_token);
-      channel
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_pings" }, () => void look())
-        .subscribe();
+      const session = (await supabase?.auth.getSession())?.data.session;
+      if (stopped) return;
+      if (supabase && channel && session) {
+        await supabase.realtime.setAuth(session.access_token);
+        channel
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_pings" }, () => void look())
+          .subscribe();
+      }
       await look();
     })();
-    // In case the live connection drops.
-    const timer = setInterval(() => void look(), 10_000);
+    // Every few seconds where there is no live connection, and in case one drops.
+    const timer = setInterval(() => void look(), supabase ? 10_000 : 4_000);
 
     return () => {
       stopped = true;
       clearInterval(timer);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase?.removeChannel(channel);
+      quiet();
     };
-  }, [router, watch]);
+  }, [router, watch, quiet]);
 
   const toggle = async () => {
     let on = false;
     if (soundOn) {
+      quiet();
       await audio.current?.suspend();
       setSoundOn(false);
     } else {
       on = await startSound();
-      if (on && audio.current) beep(audio.current);
+      // A short taste of it, so they know what to listen for.
+      if (on && audio.current) startSiren(audio.current, 2);
     }
     try {
       window.localStorage.setItem(PREFERENCE, on ? "on" : "off");
@@ -195,16 +191,25 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }
             </Link>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={() => void toggle()}
-          aria-pressed={soundOn}
-          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
-        >
-          {soundOn ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
-          {/* Only the bell on a phone, to leave room for the alerts. */}
-          <span className="max-sm:sr-only">{soundOn ? "Sound on" : "Turn sound on"}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {ringing ? (
+            <button type="button" onClick={quiet} className={STOP}>
+              <VolumeX aria-hidden="true" className="size-4" />
+              Stop siren
+            </button>
+          ) : null}
+          <button
+            ref={bell}
+            type="button"
+            onClick={() => void toggle()}
+            aria-pressed={soundOn}
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+          >
+            {soundOn ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
+            {/* Only the bell on a phone, to leave room for the alerts. */}
+            <span className="max-sm:sr-only">{soundOn ? "Sound on" : "Turn sound on"}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

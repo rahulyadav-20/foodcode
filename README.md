@@ -42,6 +42,21 @@ npm run dev
 `create-owner` prints a generated password once. To choose your own, set
 `OWNER_PASSWORD` for that command. `npm run db:stop` stops the database.
 
+### Keep the database to this computer
+
+The local database uses keys and passwords that are the same on every computer,
+and Docker opens it to the whole Wi-Fi unless told not to. Set this once:
+
+1. Docker Desktop → **Settings → Resources → Network → Port binding behavior** →
+   **Localhost only**, then apply and let Docker restart. This also applies to
+   any other containers on the computer.
+2. `npm run db:stop`, then `npm run db:start`. Your data stays.
+
+Phones on the same Wi-Fi still use the website at this computer's address
+(`http://192.168.x.x:3000`). They never talk to the database: their staff
+screens ask the website for new orders every 4 seconds, while this computer hears
+of them at once. To check, `http://192.168.x.x:54323` should not open on a phone.
+
 ## The website
 
 | Page              | What is on it                                                   |
@@ -80,7 +95,11 @@ There is no kitchen video, so that section shows a drawn, animated wok.
 1. A customer adds dishes, opens checkout and presses **Place order**. They pay at
    the restaurant, or by UPI once you have saved a UPI ID.
 2. The order appears under **Admin → Orders** without a refresh. Press
-   **Turn sound on** once on each staff device to hear new orders.
+   **Turn sound on** once on each staff device to hear new orders. A new order
+   sets off a siren: ordinary for 5 seconds, then loud, until someone deals with
+   it or presses **Stop siren**. An Android phone also vibrates once the siren is
+   loud; iPhones do not allow websites to vibrate. Keep the screen awake and the volume up: a web
+   page cannot ring a locked phone.
 3. Press **Accept**. It appears on **Admin → Kitchen**, where the cook presses
    **Start cooking** and then **Ready**.
 
@@ -388,6 +407,26 @@ Cloudflare, set `CLIENT_IP_HEADER=cf-connecting-ip`.
 Staff press **Check in** and **Check out** under **Admin → Attendance**. The owner
 and manager can see everyone's times and correct them.
 
+## The Database screen (owner only)
+
+**Admin → Database** shows what is stored, for the owner alone.
+
+- **Tables:** open a table, search it, open a row, then **Save changes** or
+  **Delete row**. Before a delete it says what else goes with the row; deleting an
+  order also removes its items, payments and refunds, so day and report totals
+  change.
+- **Query:** ready questions, or your own SQL, with **Download CSV**. A query can
+  only read: the database runs it as a role with no right to write. Logins and
+  passwords are out of its reach.
+- **History:** every edit and delete made there, with the values from before.
+  There is no undo button; a backup puts everything back.
+- Bills, the activity log and staff accounts can only be looked at. The usual
+  rules still apply, such as an order's amounts never changing.
+
+Use the normal screens when they can do the job: they also keep stock, bills and
+totals in step, and this screen does not. Keep the owner signed out on shared
+devices.
+
 ## Backups
 
 ```bash
@@ -419,8 +458,8 @@ site is down.
 
 | Role         | Can use                                              |
 | ------------ | ---------------------------------------------------- |
-| Owner        | Everything                                           |
-| Manager      | Everything except staff accounts and profit          |
+| Owner        | Everything, the Database screen included             |
+| Manager      | All but staff accounts, profit and the Database      |
 | Cashier      | Overview, orders, POS, bookings, customers, closing  |
 | Kitchen      | Kitchen screen only: no prices or customer details   |
 | Store keeper | Inventory only                                       |

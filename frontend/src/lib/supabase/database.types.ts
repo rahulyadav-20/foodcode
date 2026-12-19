@@ -197,6 +197,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"data_changes": {
+                  Row: {
+                    "action": string,"actor_name": string,"at": string,"change": string,"id": number,"new_row": Json | null,"old_row": NonNullable<Json>,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_name": string,"at"?: string,"change": string,"id"?: never,"new_row"?: Json | null,"old_row": NonNullable<Json>,"table_name": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_name"?: string,"at"?: string,"change"?: string,"id"?: never,"new_row"?: Json | null,"old_row"?: NonNullable<Json>,"table_name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"deliveries": {
                   Row: {
                     "address": string,"assigned_at": string | null,"assigned_by": string | null,"distance_m": number | null,"lat": number | null,"lng": number | null,"order_id": string,"pincode": string | null,"rider_id": string | null,"rider_name": string | null,"rider_phone": string | null
@@ -1018,6 +1032,9 @@ isOneToOne: false
 "change_reservation":
 { Args: { "p_id": string,"p_reason"?: string,"p_to": Database["public"]['Enums']["reservation_status"] }; Returns: undefined
                            },
+"check_data_target":
+{ Args: { "p_key": Json,"p_table": string }; Returns: unknown
+                           },
 "check_in":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1073,6 +1090,9 @@ isOneToOne: false
               "allergies": string,"bookings": number,"last_seen": string,"name": string,"notes": string,"orders": number,"phone": string,"spend_paise": number
             }[]
                            },
+"data_view_only":
+{ Args: { "p_table": string }; Returns: boolean
+                           },
 "day_totals":
 { Args: { "p_day": string }; Returns: Json
                            },
@@ -1127,6 +1147,21 @@ isOneToOne: false
 { Args: { "p_order_id": string }; Returns: {
               "ingredient_id": string,"quantity": number
             }[]
+                           },
+"owner_delete_row":
+{ Args: { "p_key": Json,"p_preview"?: boolean,"p_table": string }; Returns: Json
+                           },
+"owner_query":
+{ Args: { "p_sql": string }; Returns: Json
+                           },
+"owner_rows":
+{ Args: { "p_key"?: Json,"p_offset"?: number,"p_search"?: string,"p_table": string }; Returns: Json
+                           },
+"owner_tables":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"owner_update_row":
+{ Args: { "p_key": Json,"p_table": string,"p_values": Json }; Returns: undefined
                            },
 "paid_so_far":
 { Args: { "p_order_id": string }; Returns: number

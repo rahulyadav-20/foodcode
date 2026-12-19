@@ -7,7 +7,7 @@ import { PlateDefs } from "@/components/plate-art";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { menuFor } from "@/lib/auth/menu";
-import { can, ROLE_LABELS } from "@/lib/auth/roles";
+import { ROLE_LABELS, watchFor } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
 import { signOut } from "../login/actions";
 
@@ -20,13 +20,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff();
   const groups = menuFor(staff.role);
   // The one screen whose news this person hears.
-  const watch = can(staff.role, "manageOrders")
-    ? "counter"
-    : can(staff.role, "viewKitchen")
-      ? "kitchen"
-      : can(staff.role, "viewDeliveries")
-        ? "rider"
-        : null;
+  const watch = watchFor(staff.role);
 
   return (
     <div className="admin-shell">
