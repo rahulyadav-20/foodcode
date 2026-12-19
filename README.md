@@ -531,9 +531,17 @@ Money is stored as whole paise. After changing a migration, run
 ## Put it on the internet
 
 The website is online at <https://foodcode-inky.vercel.app> (since 2026-12-20).
-The Vercel project follows this GitHub repository, so **every push to
-`build/phases-2-9` publishes to the live website**. `frontend/vercel.json` runs
-it in Mumbai, next to the database. The steps below are for setting it up again.
+Vercel publishes it from the **`prod`** branch. Work happens on
+`build/phases-2-9`, and pushing there changes nothing live (Vercel builds
+nothing for it). To publish what is there, once the checks pass:
+
+```bash
+git push origin build/phases-2-9:prod
+```
+
+If a publish goes wrong, open the project on vercel.com and use **Instant
+Rollback** to go back to the one before. `frontend/vercel.json` runs the website
+in Mumbai, next to the database. The steps below are for setting it up again.
 
 Before you start:
 
