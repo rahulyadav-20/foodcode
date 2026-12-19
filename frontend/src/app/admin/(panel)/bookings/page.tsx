@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
 import { addDays, dateIST, slotTimes, type Hours } from "@/lib/booking/slots";
 import { OCCASIONS } from "@/lib/booking/status";
-import { startOfDayIST } from "@/lib/orders/time";
+import { startOfBusinessDay } from "@/lib/orders/time";
 import { formatTime } from "@/lib/site/hours";
 import { createClient } from "@/lib/supabase/server";
 import { addBooking } from "./actions";
@@ -29,7 +29,7 @@ export default async function BookingsPage() {
       .from("reservations")
       .select(FIELDS)
       .in("status", ["completed", "cancelled", "no_show"])
-      .gte("updated_at", startOfDayIST())
+      .gte("updated_at", startOfBusinessDay())
       .order("updated_at", { ascending: false })
       .limit(30),
     supabase.from("settings").select("value").eq("key", "opening_hours").maybeSingle(),

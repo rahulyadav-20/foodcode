@@ -4,6 +4,7 @@ import { ToneHeading } from "@/components/admin/tone";
 import { TONE } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
+import { AllergyWarning } from "@/components/admin/allergy-warning";
 import { CookTimer } from "@/components/admin/cook-timer";
 import { Elapsed } from "@/components/admin/elapsed";
 import { requirePermission } from "@/lib/auth/session";
@@ -13,7 +14,7 @@ import { changeCookTime, cookOrder } from "./actions";
 
 export const metadata: Metadata = { title: "Kitchen" };
 
-/** What kitchen_orders() returns. There are no prices or customers in it. */
+/** What kitchen_orders() returns. No prices, and of the customer only an allergy. */
 type KitchenOrder = {
   id: string;
   order_no: number;
@@ -21,6 +22,7 @@ type KitchenOrder = {
   table: string | null;
   status: "accepted" | "preparing" | "ready";
   note: string;
+  allergy: string | null;
   app: DeliveryApp | null;
   app_ref: string | null;
   since: string;
@@ -77,6 +79,7 @@ export default async function KitchenPage() {
                       </li>
                     ))}
                   </ul>
+                  <AllergyWarning allergy={order.allergy} />
                   {order.note ? <p className="rounded-lg bg-accent/40 p-2 text-lg font-bold">Note: {order.note}</p> : null}
                   {order.status === "preparing" && order.cooking_since ? (
                     <CookTimer since={order.cooking_since} minutes={order.cook_minutes} className="text-2xl" />

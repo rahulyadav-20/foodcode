@@ -6,10 +6,10 @@ import { SelectField, TextField } from "@/components/admin/fields";
 import { PeriodTabs } from "@/components/admin/sub-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
-import { dateIST } from "@/lib/booking/slots";
 import { EXPENSE_CATEGORIES } from "@/lib/inventory";
 import { formatPaise } from "@/lib/money";
-import { dateIn, periodFor, periodRange } from "@/lib/reports/periods";
+import { businessDate } from "@/lib/orders/time";
+import { periodFor, periodRange } from "@/lib/reports/periods";
 import { createClient } from "@/lib/supabase/server";
 import { addExpense, removeExpense } from "./actions";
 
@@ -19,11 +19,11 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/admin/e
   await requirePermission("manageExpenses");
   const period = periodFor((await searchParams).period);
   const supabase = await createClient();
-  const today = dateIST(new Date());
+  const today = businessDate();
   const { data, error } = await supabase
     .from("expenses")
     .select("id, spent_on, category, amount_paise, note, created_at")
-    .gte("spent_on", dateIn(periodRange(period.days).from))
+    .gte("spent_on", businessDate(periodRange(period.days).from))
     .lte("spent_on", today)
     .order("spent_on", { ascending: false })
     .order("created_at", { ascending: false });

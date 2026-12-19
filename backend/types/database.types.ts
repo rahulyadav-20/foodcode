@@ -43,6 +43,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"app_errors": {
+                  Row: {
+                    "at": string,"id": number,"message": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"id"?: never,"message": string,"path": string
+                  }
+                  Update: {
+                    "at"?: string,"id"?: never,"message"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"attendance": {
                   Row: {
                     "clock_in": string,"clock_out": string | null,"edited_by": string | null,"id": string,"staff_id": string,"staff_name": string
@@ -171,14 +185,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "created_at": string,"id": string,"marketing_ok": boolean,"name": string | null,"phone": string,"stopped_at": string | null,"unsubscribe_token": string,"updated_at": string
+                    "allergies": string,"created_at": string,"id": string,"marketing_ok": boolean,"name": string | null,"notes": string,"phone": string,"stopped_at": string | null,"unsubscribe_token": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"marketing_ok"?: boolean,"name"?: string | null,"phone": string,"stopped_at"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string
+                    "allergies"?: string,"created_at"?: string,"id"?: string,"marketing_ok"?: boolean,"name"?: string | null,"notes"?: string,"phone": string,"stopped_at"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"marketing_ok"?: boolean,"name"?: string | null,"phone"?: string,"stopped_at"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string
+                    "allergies"?: string,"created_at"?: string,"id"?: string,"marketing_ok"?: boolean,"name"?: string | null,"notes"?: string,"phone"?: string,"stopped_at"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -986,6 +1000,12 @@ isOneToOne: false
 "booking_length":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"business_date":
+{ Args: { "p_at": string }; Returns: string
+                           },
+"business_day_start":
+{ Args: { "p_day": string }; Returns: string
+                           },
 "cancel_order":
 { Args: { "p_order_id": string,"p_reason": string,"p_waste": boolean }; Returns: undefined
                            },
@@ -1047,6 +1067,11 @@ isOneToOne: false
                            },
 "current_staff_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["staff_role"]
+                           },
+"customer_list":
+{ Args: { "p_phone"?: string,"p_search"?: string }; Returns: {
+              "allergies": string,"bookings": number,"last_seen": string,"name": string,"notes": string,"orders": number,"phone": string,"spend_paise": number
+            }[]
                            },
 "day_totals":
 { Args: { "p_day": string }; Returns: Json
@@ -1150,6 +1175,9 @@ isOneToOne: false
                            },
 "rider_orders":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"save_customer_notes":
+{ Args: { "p_allergies": string,"p_notes": string,"p_phone": string }; Returns: undefined
                            },
 "save_feast":
 { Args: { "p_feast": Json,"p_id"?: string,"p_items": Json }; Returns: string

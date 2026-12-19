@@ -12,6 +12,7 @@ import { formatClock } from "@/lib/orders/time";
 import { riderMessage, staffReply, whatsappLink } from "@/lib/orders/whatsapp";
 import { TONE, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
+import { AllergyWarning } from "./allergy-warning";
 import { ActionForm, FormMessage, SubmitButton } from "./action-form";
 import { ConfirmAction } from "./confirm-action";
 import { CookTimer } from "./cook-timer";
@@ -111,7 +112,7 @@ const KINDS = {
   delivery: "scooter",
 } as const;
 
-export function OrderCard({ order, riders }: { order: AdminOrder; riders: Rider[] }) {
+export function OrderCard({ order, riders, allergy }: { order: AdminOrder; riders: Rider[]; allergy?: string | null }) {
   const step = nextStep(order);
   const open = !isFinal(order.status);
   const unpaid = order.payment_status === "unpaid";
@@ -187,6 +188,7 @@ export function OrderCard({ order, riders }: { order: AdminOrder; riders: Rider[
             </li>
           ))}
         </ul>
+        <AllergyWarning allergy={allergy} />
         {order.note ? <p className="rounded-lg bg-accent/30 p-2 font-semibold">Note: {order.note}</p> : null}
         {order.status === "accepted" ? <p className="text-sm font-semibold">Cooking time: {order.cook_minutes} min</p> : null}
         {order.status === "preparing" && order.cooking_started_at ? (

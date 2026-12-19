@@ -19,6 +19,7 @@ const MENU: { title: string; tone: Tone; links: (MenuLink & { permission?: Permi
       { href: "/admin/kitchen", label: "Kitchen", permission: "viewKitchen" },
       { href: "/admin/deliveries", label: "Deliveries", permission: "viewDeliveries" },
       { href: "/admin/bookings", label: "Bookings", permission: "manageBookings" },
+      { href: "/admin/customers", label: "Customers", permission: "manageCustomers" },
       { href: "/admin/closing", label: "Closing", permission: "manageOrders" },
     ],
   },

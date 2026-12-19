@@ -40,6 +40,11 @@ export default function PrivacyPage() {
         <li>The link to your last order, and a scanned table number for a few hours.</li>
         <li>A note that you have seen the opening animation.</li>
       </ul>
+      <h2>Allergies and preferences</h2>
+      <p>
+        If you tell us about an allergy or a preference, we may note it against your mobile number, so the kitchen can
+        take care. Only our staff can see it.
+      </p>
       <h2>Others involved</h2>
       <p>
         The company hosting this site keeps ordinary server records, such as IP addresses. When a map is shown on the

@@ -237,7 +237,7 @@ test("the owner creates a cashier, who cannot manage the menu or staff", async (
     const cashierPage = await context.newPage();
     await signIn(cashierPage, cashier);
     await expect(cashierPage.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(
-      ["Overview", "Orders", "POS", "Bookings", "Closing", "Attendance"],
+      ["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"],
     );
     for (const path of ["/admin/menu", "/admin/staff", "/admin/kitchen"]) {
       await cashierPage.goto(path);

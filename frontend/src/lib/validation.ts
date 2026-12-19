@@ -212,6 +212,12 @@ export const staffAccessSchema = z.object({
   isActive: checkbox,
 });
 
+export const customerSchema = z.object({
+  id: idSchema,
+  allergies: z.string().trim().max(200, "Allergies can have at most 200 characters."),
+  notes: z.string().trim().max(500, "Notes can have at most 500 characters."),
+});
+
 export const offerSchema = z.object({
   title: requiredText("Title", 80),
   body: z.string().trim().max(300, "Details can have at most 300 characters."),

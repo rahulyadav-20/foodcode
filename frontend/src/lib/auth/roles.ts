@@ -23,6 +23,7 @@ const PERMISSIONS = {
   manageStaff: ["owner"],
   manageWebsite: ["owner", "manager"],
   manageOrders: ["owner", "manager", "cashier"],
+  manageCustomers: ["owner", "manager", "cashier"],
   manageTables: ["owner", "manager"],
   manageBookings: ["owner", "manager", "cashier"],
   manageInventory: ["owner", "manager", "store_keeper"],

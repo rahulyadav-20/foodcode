@@ -5,9 +5,9 @@ import { TextField } from "@/components/admin/fields";
 import { INVENTORY_LINKS, SubNav } from "@/components/admin/sub-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
-import { dateIST } from "@/lib/booking/slots";
 import { formatStock } from "@/lib/inventory";
 import { formatPaise } from "@/lib/money";
+import { businessDate } from "@/lib/orders/time";
 import { createClient } from "@/lib/supabase/server";
 import { saveSupplier } from "../actions";
 import { PurchaseForm } from "./purchase-form";
@@ -35,7 +35,7 @@ export default async function PurchasesPage() {
       <SubNav label="Inventory" links={INVENTORY_LINKS} current="/admin/inventory/purchases" />
 
       {ingredients.data.length ? (
-        <PurchaseForm ingredients={ingredients.data} suppliers={suppliers.data} today={dateIST(new Date())} />
+        <PurchaseForm ingredients={ingredients.data} suppliers={suppliers.data} today={businessDate()} />
       ) : (
         <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
           Add your ingredients under Stock first.

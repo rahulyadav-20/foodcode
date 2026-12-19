@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { can, homePathFor } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/money";
-import { startOfDayIST } from "@/lib/orders/time";
+import { startOfBusinessDay } from "@/lib/orders/time";
 import { loadReport } from "@/lib/reports/load";
 import { growth } from "@/lib/reports/periods";
 import { BUSINESS_DETAILS } from "@/lib/settings";
@@ -29,6 +29,7 @@ function describe(action: string, details: unknown): string {
   if (action === "attendance_fixed") return `corrected the times of ${d.name}`;
   if (action === "staff_created") return `created a staff account for ${d.name}`;
   if (action === "staff_updated") return `updated the staff account of ${d.name}`;
+  if (action === "customer_updated") return `updated the notes of ${d.name}`;
   if (action === "setting_changed") return "changed a setting";
   if (action === "day_closed" || action === "day_reclosed") {
     return `closed ${d.day}${action === "day_reclosed" ? " again" : ""}: counted ${formatPaise(Number(d.counted_paise))} of ${formatPaise(Number(d.expected_paise))}`;
@@ -61,9 +62,10 @@ export default async function OverviewPage() {
 
   const supabase = await createClient();
   const isOwner = staff.role === "owner";
-  const day = startOfDayIST();
+  const day = startOfBusinessDay();
   const nextDay = new Date(Date.parse(day) + 86_400_000).toISOString();
-  const [dishes, feasts, settings, activity, orders, bookings, stock, sales] = await Promise.all([
+  const dayAgo = new Date(new Date().getTime() - 86_400_000).toISOString();
+  const [dishes, feasts, settings, activity, orders, bookings, stock, sales, problems] = await Promise.all([
     supabase.from("menu_items").select("id, name, is_sold_out").order("name"),
     supabase.from("feasts").select("id, name, is_sold_out").order("name"),
     isOwner ? supabase.from("settings").select("key, value") : null,
@@ -87,6 +89,14 @@ export default async function OverviewPage() {
       ? supabase.from("ingredient_stock").select("name, stock, low_stock").eq("is_active", true).order("name")
       : null,
     can(staff.role, "viewReports") ? loadReport(supabase, 1) : null,
+    isOwner
+      ? supabase
+          .from("app_errors")
+          .select("id, at, path, message", { count: "exact" })
+          .gte("at", dayAgo)
+          .order("at", { ascending: false })
+          .limit(5)
+      : null,
   ]);
   const low = stock?.data?.filter((row) => Number(row.stock) <= Number(row.low_stock)) ?? [];
   if (dishes.error || feasts.error) throw new Error("The menu could not be read.");
@@ -139,6 +149,23 @@ export default async function OverviewPage() {
             <Link href="/admin/inventory" className="underline">
               Open inventory
             </Link>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {problems?.data?.length ? (
+        <Alert variant="destructive">
+          <AlertTitle>
+            The website had {problems.count} {problems.count === 1 ? "error" : "errors"} in the last day
+          </AlertTitle>
+          <AlertDescription>
+            <ul>
+              {problems.data.map((problem) => (
+                <li key={problem.id} className="break-words">
+                  {when.format(new Date(problem.at))} · {problem.path} · {problem.message}
+                </li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       ) : null}

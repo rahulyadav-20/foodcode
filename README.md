@@ -6,9 +6,10 @@ in [legacy/index.html](legacy/index.html).
 
 **Built so far:** Phase 1 (staff sign-in and menu management), Phase 2 (the
 public website), Phase 3 (orders and kitchen), Phase 4 (table booking), Phase 5
-(payments, bills and delivery), Phase 8 (inventory and expenses) and Phase 9
-(reports and growth). Phase 6 (customer notes and allergies) and Phase 7 (going
-live) are not built. SMS and email are in test mode: nothing is really sent.
+(payments, bills and delivery), Phase 6 (customers and sales), Phase 8 (inventory
+and expenses) and Phase 9 (reports and growth). Of Phase 7 (going live), backups,
+the error list and the [staff guide](docs/staff-guide.md) are done; **the site is
+not on the internet yet**. SMS and email are in test mode: nothing is really sent.
 
 ## Folders
 
@@ -16,6 +17,7 @@ live) are not built. SMS and email are in test mode: nothing is really sent.
 | ----------- | ------------------------------------------------------------------- |
 | `frontend/` | The website: public pages and admin screens (Next.js)               |
 | `backend/`  | The database (Supabase): tables, access rules, menu loading, tests  |
+| `docs/`     | The staff guide                                                     |
 | `legacy/`   | The old sample page, not used by the new site                       |
 
 The admin screens' server code stays in `frontend/`, because that is where
@@ -251,6 +253,22 @@ payment details in the chat, then press **Payment received**.
   or 80 mm paper.
 - **Day closing.** **Admin → Closing** shows the cash that should be in the drawer
   and the UPI money to match with your bank. Count the cash and press **Close day**.
+- **A day ends at 3 in the morning**, India time, because you are open until then.
+  Money taken at 1 am counts with the evening before: in day closing, reports, the
+  Overview, today's lists, attendance, a coupon's dates and the rider's cash. A
+  table is still booked for the date on the calendar.
+
+## Customers
+
+**Admin → Customers** lists everyone who has ordered or booked with a mobile
+number. +91 98765 43210 and 9876543210 are one person. Open someone to see what
+they have spent (money received less refunds), their orders and bookings, and to
+save **Allergies** and **Notes**. Search by name or number.
+
+An allergy shows in red on the kitchen ticket and on the order at the counter,
+for every order from that number. Notes are not shown in the kitchen. It depends
+on the number: an order without one, or from another phone, shows no warning, so
+staff should still ask. The website never shows a customer their saved history.
 
 ## SMS and email alerts
 
@@ -370,13 +388,40 @@ Cloudflare, set `CLIENT_IP_HEADER=cf-connecting-ip`.
 Staff press **Check in** and **Check out** under **Admin → Attendance**. The owner
 and manager can see everyone's times and correct them.
 
+## Backups
+
+```bash
+npm run backup                              # makes backups/<date and time>/
+npm run restore -- backups/<name> --yes     # REPLACES everything with that backup
+```
+
+A backup holds the data, the staff logins and the photos. **Keep it private**: it
+has customers' details. Git ignores `backups/`. Copy it off this computer now and
+then, or a broken computer takes the backups with it. Nothing makes backups by
+itself.
+
+To restore on a new computer, run `npm install`, `npm run db:start` and
+`npm run setup` first. Sign in again afterwards.
+
+These two commands work only with the database on your computer. Once it is hosted,
+check what backups your Supabase plan includes.
+
+## Errors
+
+If the server runs into an error, the **owner's Overview** shows a red box with
+the last day's errors: when, which page, and what. Numbers, email addresses and
+private links are removed, and they are deleted after 30 days. Nothing is sent to
+your phone, and errors inside a visitor's browser, or a server that is completely
+down, are not noticed. Once live, add a free uptime checker to be told when the
+site is down.
+
 ## Staff roles
 
 | Role         | Can use                                              |
 | ------------ | ---------------------------------------------------- |
 | Owner        | Everything                                           |
 | Manager      | Everything except staff accounts and profit          |
-| Cashier      | Overview, orders, POS, payments, bookings, closing   |
+| Cashier      | Overview, orders, POS, bookings, customers, closing  |
 | Kitchen      | Kitchen screen only: no prices or customer details   |
 | Store keeper | Inventory only                                       |
 | Delivery rider | Deliveries screen only                             |
@@ -462,6 +507,20 @@ Steps:
 
 The sign-in limit counts attempts made through this site. Also review Supabase's
 own rate limits, which cover calls made to it directly.
+
+## Before going live
+
+- [ ] UPI ID, then a small real payment to try it
+- [ ] Phone, email and opening hours under Admin → Website
+- [ ] FSSAI number, and GSTIN and GST rate as your accountant says
+- [ ] A photo for each dish
+- [ ] Delivery: the charge, the PIN codes, and turn it on
+- [ ] Zomato rates, if you use it
+- [ ] Read the privacy, terms and refunds drafts
+- [ ] Domain name and logo
+- [ ] A login for each staff member, and read them the [staff guide](docs/staff-guide.md)
+- [ ] A test print on your bill printer
+- [ ] A backup copied off this computer
 
 ## Details still needed
 

@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { businessDate } from "@/lib/orders/time";
 import type { Database } from "@/lib/supabase/database.types";
 
 /** Whether any code could be used today. With none, no screen asks for one. */
 export async function hasActiveCoupons(db: SupabaseClient<Database>): Promise<boolean> {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const today = businessDate();
   const { count, error } = await db
     .from("coupons")
     .select("id", { count: "exact", head: true })

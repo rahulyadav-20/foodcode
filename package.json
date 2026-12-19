@@ -17,6 +17,8 @@
     "setup": "npm run setup -w backend",
     "seed": "npm run seed -w backend",
     "create-owner": "npm run create-owner -w backend --",
+    "backup": "npm run backup -w backend",
+    "restore": "npm run restore -w backend --",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",

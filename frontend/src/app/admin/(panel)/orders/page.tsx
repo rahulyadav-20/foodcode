@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
-import { startOfDayIST } from "@/lib/orders/time";
+import { startOfBusinessDay } from "@/lib/orders/time";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -33,7 +33,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       .from("orders")
       .select(FIELDS)
       .in("status", ["completed", "rejected", "cancelled"])
-      .gte("updated_at", startOfDayIST())
+      .gte("updated_at", startOfBusinessDay())
       .order("updated_at", { ascending: false })
       .order("sort_order", { referencedTable: "order_items" })
       .limit(50),
@@ -51,6 +51,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   ];
   const finished = done.data as AdminOrder[];
   const older = (found?.data ?? null) as AdminOrder | null;
+
+  // What the counter must know about the people whose orders are on screen.
+  const phones = [...orders, ...finished, ...(older ? [older] : [])].flatMap((order) => order.customer_phone ?? []);
+  const warned = phones.length
+    ? await supabase.from("customers").select("phone, allergies").in("phone", [...new Set(phones)]).neq("allergies", "")
+    : null;
+  if (warned?.error) throw new Error("The customers' allergies could not be read.");
+  const allergyOf = (order: AdminOrder) => warned?.data?.find((row) => row.phone === order.customer_phone)?.allergies;
 
   return (
     <>
@@ -80,7 +88,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       </form>
       {wanted > 0 ? (
         <section aria-label="Found order" className="flex flex-col gap-3">
-          {older ? <OrderCard order={older} riders={riders.data} /> : <p className="text-muted-foreground">No order has that number.</p>}
+          {older ? <OrderCard order={older} allergy={allergyOf(older)} riders={riders.data} /> : <p className="text-muted-foreground">No order has that number.</p>}
         </section>
       ) : null}
 
@@ -91,7 +99,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             <ToneHeading tone={tone} title={title} count={list.length} />
             {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
             {list.map((order) => (
-              <OrderCard key={order.id} order={order} riders={riders.data} />
+              <OrderCard key={order.id} order={order} allergy={allergyOf(order)} riders={riders.data} />
             ))}
           </section>
         ))}
@@ -101,7 +109,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         {finished.length === 0 ? <p className="text-muted-foreground">Nothing finished yet today.</p> : null}
         <div className="grid items-start gap-3 xl:grid-cols-3">
           {finished.map((order) => (
-            <OrderCard key={order.id} order={order} riders={riders.data} />
+            <OrderCard key={order.id} order={order} allergy={allergyOf(order)} riders={riders.data} />
           ))}
         </div>
       </section>

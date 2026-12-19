@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { newKey } from "@/lib/new-key";
 import { orderError } from "@/lib/orders/status";
-import { startOfDayIST } from "@/lib/orders/time";
+import { businessDate, startOfBusinessDay } from "@/lib/orders/time";
 import { orderMessage, staffReply, whatsappLink } from "@/lib/orders/whatsapp";
 import { normalisePhone } from "@/lib/phone";
 import { posOrderSchema, webOrderSchema } from "@/lib/validation";
@@ -99,8 +99,11 @@ describe("messages and days", () => {
     expect(orderError("something_else")).toBe("Something went wrong. Please try again.");
   });
 
-  it("starts a day at midnight in India", () => {
-    expect(startOfDayIST(new Date("2026-12-19T18:29:00Z"))).toBe("2026-12-18T18:30:00.000Z");
-    expect(startOfDayIST(new Date("2026-12-19T18:30:00Z"))).toBe("2026-12-19T18:30:00.000Z");
+  it("counts the day until 3 in the morning, Indian time", () => {
+    // 2.59 am on the 20th still belongs to the 19th.
+    expect(businessDate("2026-12-19T21:29:00Z")).toBe("2026-12-19");
+    expect(businessDate("2026-12-19T21:30:00Z")).toBe("2026-12-20");
+    expect(startOfBusinessDay(new Date("2026-12-19T20:00:00Z"))).toBe("2026-12-18T21:30:00.000Z");
+    expect(startOfBusinessDay(new Date("2026-12-19T21:30:00Z"))).toBe("2026-12-19T21:30:00.000Z");
   });
 });

@@ -1,0 +1,123 @@
+# FOOD CODE staff guide
+
+How to use the staff screens. Read the part for your job, and "Everyone" first.
+
+## Everyone
+
+- Open the website's address with `/admin` at the end. Sign in with your Gmail or
+  mobile number and your password. After 5 wrong tries, wait 15 minutes.
+- **Attendance → Check in** when you start, **Check out** when you finish.
+- **Sign out** on a phone or computer that others use.
+- Never share your password. If you forget it, ask the owner.
+- Our day ends at **3 in the morning**. An order paid at 1 am belongs to the
+  evening before.
+
+## Cashier and counter
+
+### Start of the shift
+
+1. Press **Turn sound on** so you hear new orders.
+2. Check that the shop is open. Only the owner or manager can press **Open shop**.
+
+### A new order from the website (Orders)
+
+1. Read the order. A red **Allergy** box means take extra care: tell the cook.
+2. **UPI:** open your bank or UPI app and check that the money has really come.
+   Only then press **Payment received**. A screenshot alone is not proof.
+3. Press **Accept**. It now shows in the kitchen.
+4. When it is ready, take the money if it is **Not paid**, then press
+   **Complete**.
+5. To refuse or stop an order, open **More**, press **Reject** or **Cancel
+   order**, and write the reason. The customer sees it.
+
+### An order at the counter or on the phone (POS)
+
+1. Add the dishes. Choose **Walk-in**, **Phone** or **Table**.
+2. Ask for the mobile number. It keeps the customer's history and allergies.
+3. Tick **Paid now** only if you already have the money.
+4. Press **Send to kitchen**.
+
+### A Swiggy, Zomato or Toing order (POS)
+
+Add the dishes, choose the app, type the **order number** and the **order value**
+from the app, then press **Send to kitchen**. If the app cancels it, cancel it
+here too.
+
+### Money
+
+- **Bill** opens the bill to print.
+- To give money back: send it first, then open **More**, press **Refund** and
+  write how much and why.
+- For part cash and part UPI: **More → Split or pay another way**.
+
+### Table bookings (Bookings)
+
+- **Confirm** a new booking, and reply to the guest on WhatsApp.
+- When they come, press **Arrived**. If they do not come, press **No-show**.
+- For guests without a booking, use **Seat** under the table. Press **Free
+  table** when they leave.
+- For a booking by phone, use **Take a booking**.
+
+### Customers
+
+Find a person by name or number. Write their **Allergies** and **Notes**, then
+press **Save**. An allergy shows on every order from that number, in the kitchen
+too. Notes are not shown in the kitchen. Write only what helps serve them.
+
+### End of the day (Closing)
+
+1. Collect cash from the delivery riders.
+2. Count the cash in the drawer, without the money you put in before opening.
+3. Type it under **Cash counted in ₹** and press **Close day**. Write a note if
+   it is short or extra.
+4. Match the UPI total with your bank.
+
+## Kitchen
+
+You see only the **Kitchen** screen. Press **Turn sound on**.
+
+1. New orders are on the left. **Read any red Allergy box and any Note first.**
+2. Set the time with **−5 min** and **+5 min**. Press **Start cooking**.
+3. If it will be late, press **+5 min**. The customer is told.
+4. When the food is done, press **Ready**.
+
+## Delivery rider
+
+You see only **Deliveries**. Press **Turn sound on**.
+
+1. When food is ready, press **Picked up**. The order is then yours.
+2. Press **Directions** for the map, **Call** to reach the customer.
+3. If it says **Collect ₹… in cash**, take exactly that. If it says **Not paid
+   yet**, call the restaurant before you hand over the food.
+4. Press **Delivered**.
+5. Give the day's cash to the counter before you leave.
+
+## Store keeper
+
+You see only **Inventory**.
+
+- **Purchases:** enter everything that comes in, with what it cost.
+- **Count and wastage:** record spoilt food with **Record wastage**. Count the
+  shelf and press **Save count**.
+
+## Owner and manager
+
+- **Open shop / Close shop** and **Stop delivery / Start delivery** are on
+  Overview and Orders. Closed means the website takes no orders.
+- A dish has run out: **Dishes → Mark sold out**. Turn it back with **Back in
+  stock**.
+- **Reports** shows sales by day, hour, dish, order type and channel.
+- **Staff** (owner only): add each person with their own login. Turn it off the
+  day they leave. Do not share logins.
+- Owner: a red box on Overview that says the website **had errors** means
+  something broke. Send what it says to whoever looks after your website.
+- Make a backup often (see "Backups" in the README) and keep a copy somewhere
+  else.
+
+## When something goes wrong
+
+- A screen looks stuck: refresh the page.
+- The internet is down: write orders on paper, with the time and mobile number,
+  and enter them in POS when it is back.
+- A customer says they paid but you see no money: do not accept until it shows in
+  your bank app.

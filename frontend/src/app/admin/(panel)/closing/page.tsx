@@ -7,8 +7,8 @@ import { StatTile } from "@/components/admin/tone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { requirePermission } from "@/lib/auth/session";
-import { dateIST } from "@/lib/booking/slots";
 import { formatPaise, paiseToInput } from "@/lib/money";
+import { businessDate } from "@/lib/orders/time";
 import { createClient } from "@/lib/supabase/server";
 import { closeDay } from "./actions";
 
@@ -26,7 +26,7 @@ const difference = (counted: number, expected: number) =>
 
 export default async function ClosingPage({ searchParams }: PageProps<"/admin/closing">) {
   await requirePermission("manageOrders");
-  const today = dateIST(new Date());
+  const today = businessDate();
   const asked = String((await searchParams).day ?? "");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
 
@@ -44,6 +44,7 @@ export default async function ClosingPage({ searchParams }: PageProps<"/admin/cl
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Day closing</h1>
+      <p className="text-sm text-muted-foreground">A day runs until 3 in the morning.</p>
       <form className="flex flex-wrap items-end gap-2" action="/admin/closing">
         <label className="flex flex-col gap-1 text-sm font-medium">
           Day

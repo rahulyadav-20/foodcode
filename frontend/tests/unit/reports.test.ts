@@ -8,14 +8,14 @@ import { growth, periodFor, periodRange } from "@/lib/reports/periods";
 import { buildSheets, type Report, type Sheet } from "@/lib/reports/report";
 
 describe("report periods", () => {
-  it("counts whole Indian days and compares with the same stretch before", () => {
-    // 1 am on the 19th in India is still the 18th in London.
+  it("counts whole restaurant days and compares with the same stretch before", () => {
+    // 1 am on the 19th in India is still the 18th's evening.
     const now = new Date("2026-12-19T01:00:00+05:30");
     const week = periodRange(7, now);
-    expect(week.from).toBe(new Date("2026-12-13T00:00:00+05:30").toISOString());
-    expect(week.previousFrom).toBe(new Date("2026-12-06T00:00:00+05:30").toISOString());
+    expect(week.from).toBe(new Date("2026-12-12T03:00:00+05:30").toISOString());
+    expect(week.previousFrom).toBe(new Date("2026-12-05T03:00:00+05:30").toISOString());
     expect(week.previousTo).toBe(new Date("2026-12-12T01:00:00+05:30").toISOString());
-    expect(periodRange(1, now).from).toBe(new Date("2026-12-19T00:00:00+05:30").toISOString());
+    expect(periodRange(1, now).from).toBe(new Date("2026-12-18T03:00:00+05:30").toISOString());
   });
 
   it("offers 1, 3, 7 and 30 days, and 7 for anything else", () => {

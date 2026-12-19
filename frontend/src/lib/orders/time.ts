@@ -1,11 +1,19 @@
-/** Times are shown, and days are counted, in Indian time. */
-
+/**
+ * Times are shown in Indian time. The restaurant is open late, so its day ends at
+ * 3 in the morning: an order at 1 am belongs to the evening before.
+ */
 const IST_OFFSET = 5.5 * 3_600_000;
+/** The same as business_date() in the database. */
+const DAY_ENDS_AT_HOUR = 3;
+const SHIFT = IST_OFFSET - DAY_ENDS_AT_HOUR * 3_600_000;
 
-/** Midnight in India, as an ISO time, for the day that `now` falls in. */
-export function startOfDayIST(now = new Date()): string {
-  const local = new Date(now.getTime() + IST_OFFSET);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - IST_OFFSET).toISOString();
+/** The restaurant's date for a moment, as YYYY-MM-DD. */
+export const businessDate = (at: Date | string = new Date()) =>
+  new Date(new Date(at).getTime() + SHIFT).toISOString().slice(0, 10);
+
+/** When that day began, as an ISO time: 3 am in India. */
+export function startOfBusinessDay(now = new Date()): string {
+  return new Date(Date.parse(`${businessDate(now)}T00:00:00Z`) - SHIFT).toISOString();
 }
 
 const clock = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" });

@@ -14,7 +14,7 @@ import {
 import { signIn } from "./helpers";
 
 test("signed-out visitors are sent to the login screen", async ({ page }) => {
-  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
+  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -68,6 +68,7 @@ test.describe("kitchen role", () => {
       "/admin/pos",
       "/admin/tables",
       "/admin/bookings",
+      "/admin/customers",
       "/admin/reports",
       "/admin/inventory",
       "/admin/expenses",
@@ -184,6 +185,7 @@ const SCREENS: Record<string, [path: string, heading: string]> = {
   Kitchen: ["/admin/kitchen", "Kitchen"],
   Deliveries: ["/admin/deliveries", "Deliveries"],
   Bookings: ["/admin/bookings", "Bookings"],
+  Customers: ["/admin/customers", "Customers"],
   Closing: ["/admin/closing", "Day closing"],
   Dishes: ["/admin/menu", "Dishes"],
   Categories: ["/admin/categories", "Categories"],
@@ -204,7 +206,7 @@ const EVERYTHING = Object.keys(SCREENS);
 const ACCESS = {
   owner: EVERYTHING,
   manager: EVERYTHING.filter((label) => label !== "Staff"),
-  cashier: ["Overview", "Orders", "POS", "Bookings", "Closing", "Attendance"],
+  cashier: ["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"],
   kitchen: ["Kitchen", "Attendance"],
   store_keeper: ["Inventory", "Attendance"],
   rider: ["Deliveries", "Attendance"],
@@ -252,6 +254,7 @@ test("on a phone the daily screens are in a row and the rest are under More", as
     await expect(nav.getByRole("list", { name: "Daily work" }).getByRole("link")).toHaveText([
       "Deliveries",
       "Bookings",
+      "Customers",
       "Closing",
     ]);
     await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings"]);

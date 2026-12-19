@@ -46,3 +46,6 @@ next-env.d.ts
 # test output
 test-results/
 playwright-report/
+
+# database backups hold customers' details and staff logins: never commit them
+backups/
