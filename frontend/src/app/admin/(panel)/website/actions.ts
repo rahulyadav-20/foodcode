@@ -12,9 +12,7 @@ export async function saveDetails(_: ActionState, formData: FormData): Promise<A
   if (!ctx) return denied();
   const parsed = websiteDetailsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error);
-  const { address, phone, email, seatingNote, open, close, whatsapp, pincodes, deliveryCharge, bookingMinutes } =
-    parsed.data;
-  const delivery = pincodes.length ? { pincodes, charge_paise: deliveryCharge } : null;
+  const { address, phone, email, seatingNote, open, close, enforceHours, whatsapp, bookingMinutes } = parsed.data;
 
   const { error } = await ctx.supabase.from("settings").upsert(
     [
@@ -23,9 +21,8 @@ export async function saveDetails(_: ActionState, formData: FormData): Promise<A
       { key: "email", value: email, is_public: true },
       { key: "seating_note", value: seatingNote, is_public: true },
       { key: "whatsapp_number", value: whatsapp, is_public: true },
-      { key: "delivery", value: delivery, is_public: true },
       { key: "booking_minutes", value: bookingMinutes, is_public: true },
-      { key: "opening_hours", value: open ? { open, close } : null, is_public: true },
+      { key: "opening_hours", value: open ? { open, close, enforce: enforceHours } : null, is_public: true },
     ],
     { onConflict: "key" },
   );

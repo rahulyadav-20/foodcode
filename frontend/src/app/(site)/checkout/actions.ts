@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 
+import { directionsLink } from "@/lib/delivery";
+import { sendWaitingMessages } from "@/lib/notify/send";
 import { orderError } from "@/lib/orders/status";
 import { orderMessage, whatsappLink } from "@/lib/orders/whatsapp";
 import { withinRateLimit } from "@/lib/rate-limit";
@@ -35,6 +37,8 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
     (await withinRateLimit(`checkout:phone:${order.phone}`, 8, 600));
   if (!allowed) return refuse("Too many orders in a short time. Please wait a few minutes.");
 
+  // Only a delivery is ordered on WhatsApp.
+  const viaWhatsapp = order.type === "delivery" && order.whatsapp;
   const db = createAdminClient();
   let tableCode: string | null = null;
   if (order.type === "dine_in") {
@@ -53,6 +57,11 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
       note: order.note,
       marketing_ok: order.marketing,
       coupon: order.coupon,
+      payment_method: order.payment,
+      whatsapp: viaWhatsapp,
+      ...(order.type === "delivery"
+        ? { address: order.address, pincode: order.pincode, lat: order.lat, lng: order.lng }
+        : {}),
     },
     p_lines: order.lines,
   });
@@ -61,13 +70,16 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
     return refuse(orderError(error.message, error.details));
   }
   const placed = data as { id: string; order_no: number; token: string; total_paise: number };
+  sendWaitingMessages();
 
-  const number = (await db.from("settings").select("value").eq("key", "whatsapp_number").maybeSingle()).data?.value;
+  const number = viaWhatsapp
+    ? (await db.from("settings").select("value").eq("key", "whatsapp_number").maybeSingle()).data?.value
+    : null;
   let whatsapp: string | null = null;
   if (typeof number === "string" && number) {
     const saved = await db
       .from("orders")
-      .select("type, table_name, total_paise, discount_paise, order_items(name, options, quantity, line_paise, sort_order)")
+      .select("type, table_name, total_paise, discount_paise, delivery_paise, payment_method, order_items(name, options, quantity, line_paise, sort_order)")
       .eq("id", placed.id)
       .order("sort_order", { referencedTable: "order_items" })
       .single();
@@ -81,6 +93,18 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
           items: saved.data.order_items.map((item) => ({ ...item, linePaise: item.line_paise })),
           totalPaise: saved.data.total_paise,
           discountPaise: saved.data.discount_paise,
+          deliveryPaise: saved.data.delivery_paise,
+          customer: { name: order.name, phone: order.phone },
+          delivery:
+            saved.data.type === "delivery"
+              ? {
+                  address: [order.address, order.pincode].filter(Boolean).join(", "),
+                  directions:
+                    order.lat !== null && order.lng !== null ? directionsLink({ lat: order.lat, lng: order.lng }) : null,
+                  cash: saved.data.payment_method === "shop",
+                }
+              : undefined,
+          note: order.note,
           trackingUrl: `${await requestOrigin()}/order/${placed.token}`,
         }),
       );

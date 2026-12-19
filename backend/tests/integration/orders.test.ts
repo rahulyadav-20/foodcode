@@ -133,7 +133,7 @@ describe("placing an order", () => {
     expect(await refusal(order({ name: " " }))).toBe("contact_required");
     expect(await refusal(order({ type: "dine_in", table_code: "nope" }))).toBe("bad_table");
     expect(await refusal(order({ type: "delivery" }))).toBe("delivery_unavailable");
-    expect(await refusal(order({ payment_method: "upi" }))).toBe("delivery_unavailable");
+    expect(await refusal(order({ payment_method: "upi" }))).toBe("upi_unavailable");
 
     await setSetting("ordering_paused", true);
     expect(await refusal()).toBe("ordering_paused");
@@ -144,7 +144,10 @@ describe("placing an order", () => {
       .format(new Date(Date.now() + 12 * 3600_000));
     const after = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })
       .format(new Date(Date.now() + 12 * 3600_000 + 60_000));
+    // The Open and Close buttons decide, unless the owner also wants the hours to.
     await setSetting("opening_hours", { open: later, close: after });
+    expect(await refusal()).toBeUndefined();
+    await setSetting("opening_hours", { open: later, close: after, enforce: true });
     expect(await refusal()).toBe("closed");
     await setSetting("opening_hours", { open: "00:00", close: "00:00" });
   });
@@ -255,20 +258,19 @@ describe("counter and delivery orders", () => {
     expect((await place(order(), lines(), kitchen.id)).error?.message).toBe("not_allowed");
   });
 
-  it("checks the delivery area, waits for payment and takes a rider", async () => {
-    await setSetting("delivery", { pincodes: ["400001"], charge_paise: 3000 });
+  it("takes a delivery from staff, waits for payment and takes a rider", async () => {
+    await setSetting("delivery", { lat: 19.1439, lng: 72.9928, radius_km: 3.5, charge_paise: 3000 });
     const delivery = { type: "delivery", address: "1 Test Lane, Test Town" };
-    expect((await place(order({ ...delivery, pincode: "999999" }), lines(), cashier.id)).error?.message).toBe(
-      "outside_delivery_area",
-    );
-    const result = await placed(order({ ...delivery, pincode: "400001" }), lines(), cashier.id);
+    const result = await placed(order(delivery), lines(), cashier.id);
     expect(result.total_paise).toBe(21000);
     expect((await read(result.id)).status).toBe("payment_pending");
 
     const cashierDb = await signedInDb(cashier);
     const accept = await cashierDb.rpc("change_order_status", { p_order_id: result.id, p_to: "accepted" });
     expect(accept.error?.message).toBe("not_paid");
-    expect((await cashierDb.rpc("mark_order_paid", { p_order_id: result.id })).error?.message).toBe("cannot_take_payment");
+    // Staff check the money, then record it; only now may it reach the kitchen.
+    expect((await cashierDb.rpc("mark_order_paid", { p_order_id: result.id })).error).toBeNull();
+    expect((await cashierDb.rpc("change_order_status", { p_order_id: result.id, p_to: "accepted" })).error).toBeNull();
 
     const rider = await cashierDb.rpc("assign_rider", { p_order_id: result.id, p_name: "Test rider", p_phone: PHONE });
     expect(rider.error).toBeNull();

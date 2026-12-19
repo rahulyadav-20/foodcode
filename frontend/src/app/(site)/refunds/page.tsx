@@ -7,11 +7,15 @@ export const metadata: Metadata = { title: "Refunds" };
 export default function RefundsPage() {
   return (
     <Policy title="Refunds">
-      <p>Online orders are paid at the restaurant. This website takes no payments, so there is nothing to refund online.</p>
-      <h2>Paying at the restaurant</h2>
-      <p>If something is wrong with your food, please tell our staff while you are with us.</p>
+      <h2>Paying by UPI</h2>
+      <p>
+        If we reject or cancel an order you have paid for, we send the money back by hand through UPI. Contact us if it
+        has not reached you.
+      </p>
+      <h2>Paying at the restaurant or on delivery</h2>
+      <p>If something is wrong with your food, please tell our staff as soon as you can.</p>
       <h2>Still to be decided</h2>
-      <p>The refund rules for online orders and UPI payments will be written here before online payment opens.</p>
+      <p>How long a refund takes, and when part of a bill is returned, will be written here by the restaurant.</p>
     </Policy>
   );
 }

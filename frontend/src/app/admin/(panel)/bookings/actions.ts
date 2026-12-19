@@ -6,12 +6,14 @@ import { denied, fail, invalid, ok, type ActionState } from "@/lib/action-state"
 import { authorize } from "@/lib/auth/session";
 import { formatWhen, startsAt } from "@/lib/booking/slots";
 import { BOOKING_LABELS, bookingError } from "@/lib/booking/status";
+import { sendWaitingMessages } from "@/lib/notify/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bookingMoveSchema, idSchema, seatSchema, staffBookingSchema } from "@/lib/validation";
 
 /** The database checks the role and the rules again. */
 function done(error: { message: string } | null, message: string): ActionState {
   if (error) return fail(bookingError(error.message));
+  sendWaitingMessages();
   revalidatePath("/admin", "layout");
   return ok(message);
 }

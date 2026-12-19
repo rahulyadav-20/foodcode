@@ -11,3 +11,9 @@ export function startOfDayIST(now = new Date()): string {
 const clock = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" });
 
 export const formatClock = (iso: string) => clock.format(new Date(iso));
+
+/** What the customer is told while the food is cooking. */
+export function readyIn(since: string, minutes: number, now = Date.now()): string {
+  const left = Math.ceil((Date.parse(since) + minutes * 60_000 - now) / 60_000);
+  return left > 0 ? `Ready in about ${left} ${left === 1 ? "minute" : "minutes"}.` : "Almost ready.";
+}

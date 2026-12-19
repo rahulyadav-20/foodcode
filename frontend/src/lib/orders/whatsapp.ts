@@ -13,6 +13,11 @@ export function orderMessage(order: {
   items: { quantity: number; name: string; options: string[]; linePaise: number }[];
   totalPaise: number;
   discountPaise?: number;
+  deliveryPaise?: number;
+  /** For a delivery: where to, and how it will be paid. */
+  delivery?: { address: string; directions: string | null; cash: boolean };
+  customer?: { name: string; phone: string };
+  note?: string;
   trackingUrl: string;
 }): string {
   return [
@@ -23,8 +28,40 @@ export function orderMessage(order: {
         `${item.quantity} x ${item.name}${item.options.length ? ` (${item.options.join(", ")})` : ""} ${formatPaise(item.linePaise)}`,
     ),
     ...(order.discountPaise ? [`Discount ${formatPaise(order.discountPaise)}`] : []),
+    ...(order.deliveryPaise ? [`Delivery charge ${formatPaise(order.deliveryPaise)}`] : []),
     `Total ${formatPaise(order.totalPaise)}`,
+    ...(order.customer ? [`Name: ${order.customer.name}, ${order.customer.phone}`] : []),
+    ...(order.delivery
+      ? [
+          `Deliver to: ${order.delivery.address}`,
+          ...(order.delivery.directions ? [`Directions: ${order.delivery.directions}`] : []),
+          order.delivery.cash ? "Payment: cash on delivery" : "Payment: UPI",
+        ]
+      : []),
+    ...(order.note ? [`Note: ${order.note}`] : []),
     `Track: ${order.trackingUrl}`,
+  ].join("\n");
+}
+
+/** What the delivery person needs: who, where, the way there and what to collect. */
+export function riderMessage(order: {
+  orderNo: number;
+  customer: string;
+  address: string;
+  directions: string | null;
+  duePaise: number;
+  cash: boolean;
+}): string {
+  return [
+    `FOOD CODE delivery #${order.orderNo}`,
+    ...(order.customer ? [`Customer: ${order.customer}`] : []),
+    `Address: ${order.address}`,
+    ...(order.directions ? [`Directions: ${order.directions}`] : []),
+    order.duePaise <= 0
+      ? "Already paid. Collect nothing."
+      : order.cash
+        ? `Collect ${formatPaise(order.duePaise)} in cash.`
+        : `Not paid yet: ${formatPaise(order.duePaise)}. Ask the restaurant.`,
   ].join("\n");
 }
 

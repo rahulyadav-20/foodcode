@@ -1,4 +1,5 @@
 import { authorize } from "@/lib/auth/session";
+import { channelsFrom } from "@/lib/reports/channels";
 import { toCsv, toXlsx } from "@/lib/reports/files";
 import { loadReport } from "@/lib/reports/load";
 import { dateIn, periodFor } from "@/lib/reports/periods";
@@ -12,9 +13,10 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const period = periodFor(params.get("period"));
   const excel = params.get("format") !== "csv";
-  const { current, range } = await loadReport(ctx.supabase, period.days);
+  const channels = channelsFrom(params.get("channels"));
+  const { current, range } = await loadReport(ctx.supabase, period.days, channels);
   const sheets = buildSheets(current);
-  const name = `foodcode-${period.key}-${dateIn(range.to)}.${excel ? "xlsx" : "csv"}`;
+  const name = `foodcode-${[period.key, ...channels, dateIn(range.to)].join("-")}.${excel ? "xlsx" : "csv"}`;
 
   return new Response(excel ? toXlsx(sheets) : toCsv(sheets), {
     headers: {

@@ -182,15 +182,25 @@ describe("the owner", () => {
     );
   });
 
-  it("cannot leave the restaurant with no owner", async () => {
-    const { count } = await serviceDb()
+  it("cannot change their own role or access, only their other details", async () => {
+    const db = await signedInDb(owner);
+    for (const change of [{ role: "manager" }, { is_active: false }] as const) {
+      const result = await db.from("staff").update(change).eq("id", owner.id);
+      expect(result.error?.message).toContain("cannot change your own role");
+    }
+    const renamed = await db.from("staff").update({ full_name: owner.name }).eq("id", owner.id);
+    expect(renamed.error).toBeNull();
+  });
+
+  it("can be changed by the backend, which still cannot leave no owner", async () => {
+    const db = serviceDb();
+    const { count } = await db
       .from("staff")
       .select("id", { count: "exact", head: true })
       .eq("role", "owner")
       .eq("is_active", true);
     // Only meaningful when the temporary owner is the only one.
     if (count !== 1) return;
-    const db = await signedInDb(owner);
     const { error } = await db.from("staff").update({ is_active: false }).eq("id", owner.id);
     expect(error?.message).toContain("at least one active owner");
   });

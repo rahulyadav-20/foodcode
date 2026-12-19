@@ -1,0 +1,83 @@
+/** Small things that make the screens quicker to use. */
+import { expect, test } from "@playwright/test";
+
+import { createTempStaff, createWebOrder, removeOrders, removeStaff, serviceDb } from "../../../backend/tests/support";
+import { signIn, stubPhotos } from "./helpers";
+
+const PHONE = { width: 360, height: 740 };
+
+test("a customer on a small phone can order from the first screen, with both sizes side by side", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await stubPhotos(page);
+  await page.goto("/");
+  const order = page.getByRole("link", { name: "Order now" });
+  await expect(order).toBeInViewport();
+  await order.click();
+  await expect(page).toHaveURL(/\/menu$/);
+
+  // Three-figure prices are the widest.
+  for (const dish of ["Veg Crispy", "Chicken Clear Soup", "Veg Manchurian Dry"]) {
+    const sizes = page.getByRole("article", { name: dish }).getByRole("button");
+    const [half, full] = [await sizes.nth(0).boundingBox(), await sizes.nth(1).boundingBox()];
+    expect(full!.y, dish).toBe(half!.y);
+  }
+});
+
+test("the owner sees today's sales first and finds a dish by searching", async ({ page }) => {
+  const owner = await createTempStaff("owner");
+  try {
+    await signIn(page, owner);
+    await expect(page.locator('[data-figure="Today’s sales"]')).toContainText("₹");
+
+    await page.goto("/admin/menu");
+    const search = page.getByRole("searchbox", { name: "Search dishes" });
+    await search.fill("lollipop");
+    await expect(page.getByRole("link", { name: "Edit Chicken Lollipop" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edit Veg Manchow Soup" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: "Veg Soup", exact: true })).toHaveCount(0);
+    await search.fill("zzzz");
+    await expect(page.getByText("Nothing matches “zzzz”.")).toBeVisible();
+    await search.fill("");
+    await expect(page.getByRole("link", { name: "Edit Veg Manchow Soup" })).toBeVisible();
+  } finally {
+    await removeStaff([owner]);
+  }
+});
+
+test("a cashier is not shown the day's sales, and the POS total stays in reach on a phone", async ({ page }) => {
+  const cashier = await createTempStaff("cashier");
+  try {
+    await page.setViewportSize(PHONE);
+    await signIn(page, cashier);
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+    await expect(page.locator('[data-figure="Today’s sales"]')).toHaveCount(0);
+
+    await page.goto("/admin/pos");
+    await page.getByRole("button", { name: "Full Veg Manchow Soup, ₹90" }).click();
+    const bar = page.getByRole("button", { name: /1 item · ₹90.*See the bill/ });
+    await expect(bar).toBeInViewport();
+    await bar.click();
+    await expect(page.getByLabel("Customer name")).toBeInViewport();
+  } finally {
+    await removeStaff([cashier]);
+  }
+});
+
+test("an order moves from New to Cooking to Ready", async ({ page }) => {
+  const owner = await createTempStaff("owner");
+  const name = `E2E columns ${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    const order = await createWebOrder(name);
+    const { data } = await serviceDb().from("orders").select("order_no").eq("id", order.id).single();
+    await signIn(page, owner);
+    await page.goto("/admin/orders");
+    const inColumn = (title: string) => page.getByRole("region", { name: title }).locator(`[data-order="${data!.order_no}"]`);
+    await inColumn("New").getByRole("button", { name: "Accept" }).click();
+    await inColumn("Cooking").getByRole("button", { name: "Start cooking" }).click();
+    await inColumn("Cooking").getByRole("button", { name: "Mark ready" }).click();
+    await expect(inColumn("Ready")).toBeVisible();
+  } finally {
+    await removeOrders(name);
+    await removeStaff([owner]);
+  }
+});

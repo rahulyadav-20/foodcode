@@ -23,6 +23,7 @@ const dish = (id: string, extra: Partial<Dish> = {}): Dish => ({
 const catalog: Catalog = {
   taxIncluded: true,
   gstPercent: 5,
+  discount: { enabled: false, percent: 0, maxPaise: 0, minPaise: 0 },
   categories: [{ id: "c", slug: "c", name: "C", veg: true, dishes: [dish("soup"), dish("rice", { soldOut: true })] }],
   feasts: [
     {

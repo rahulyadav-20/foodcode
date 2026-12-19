@@ -1,10 +1,13 @@
 import { PlateArt } from "@/components/plate-art";
-import { PLACES, type Plate } from "./plates";
+import { setPlaces, SMALL_PLATE, TABLE_HALF, type Plate } from "./plates";
 
 const CHAIRS = [0, 90, 180, 270];
+/** The table top is 432 wide in this drawing. */
+const UNIT = 216 / TABLE_HALF;
 
 /** A table for four, seen from above. */
 export function Table2D({ plates, className }: { plates: Plate[]; className?: string }) {
+  const { places, radius } = setPlaces(plates.length);
   return (
     <svg
       viewBox="0 0 600 600"
@@ -31,14 +34,14 @@ export function Table2D({ plates, className }: { plates: Plate[]; className?: st
       <rect x="84" y="84" width="432" height="432" rx="80" fill="url(#wood2d)" stroke="#6e3f1f" strokeWidth="10" />
       <rect x="112" y="112" width="376" height="376" rx="58" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="3" />
       {plates.map((plate, i) => {
-        const [x, y] = PLACES[i];
-        const size = plate.small ? 92 : 118;
-        const position = { x: 300 + x * 200 - size / 2, y: 300 + y * 200 - size / 2, width: size, height: size };
+        const [x, y] = places[i].map((value) => 300 + value * UNIT);
+        const size = radius * 2 * UNIT * (plate.small ? SMALL_PLATE : 1);
+        const position = { x: x - size / 2, y: y - size / 2, width: size, height: size };
         if (plate.photo) {
           const src = `/_next/image?url=${encodeURIComponent(plate.photo)}&w=256&q=75`;
           return <image key={plate.key} href={src} {...position} preserveAspectRatio="xMidYMid slice" style={{ clipPath: "circle(50%)" }} />;
         }
-        return plate.art ? <PlateArt key={plate.key} art={plate.art} {...position} /> : <circle key={plate.key} cx={300 + x * 200} cy={300 + y * 200} r={size / 2} fill="#fff" />;
+        return plate.art ? <PlateArt key={plate.key} art={plate.art} {...position} /> : <circle key={plate.key} cx={x} cy={y} r={size / 2} fill="#fff" />;
       })}
     </svg>
   );

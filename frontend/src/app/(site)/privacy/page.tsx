@@ -13,6 +13,12 @@ export default function PrivacyPage() {
         prepare your order and reach you about it. We do not take card or bank details.
       </p>
       <p>
+        For a delivery we also keep the address and, the location you share: we use it to check the distance and give
+        the delivery person directions. If you pay by UPI, we keep the UTR number you give us, and any payment
+        screenshot you add is stored privately, where only our staff can see it. If you order on WhatsApp, the order,
+        your name and number, and any delivery address are written into the message you send us.
+      </p>
+      <p>
         We send offers only if you tick the box for them. Every offer carries a link to stop them, or ask us and we will.
       </p>
       <p>
@@ -42,7 +48,7 @@ export default function PrivacyPage() {
       <h2>Staff</h2>
       <p>Restaurant staff sign in with an email address and password. Signing in uses cookies.</p>
       <h2>Changes</h2>
-      <p>This page will be updated before online payment opens.</p>
+      <p>This page will be updated before any SMS or email service is connected.</p>
     </Policy>
   );
 }

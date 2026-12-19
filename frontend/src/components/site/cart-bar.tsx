@@ -4,6 +4,7 @@ import { ChevronRight, ShoppingBag } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+import { discountOffPaise } from "@/lib/discount";
 import { formatPaise } from "@/lib/money";
 import { summarize } from "@/lib/site/cart";
 import { store, useStore } from "@/lib/site/store";
@@ -25,6 +26,7 @@ function Bar() {
   if (!summary?.count || /^\/(checkout|order|t)(\/|$)/.test(pathname)) return null;
 
   const items = `${summary.count} ${summary.count === 1 ? "item" : "items"}`;
+  const total = summary.totalPaise - discountOffPaise(summary.totalPaise, catalog!.discount);
   return (
     <>
       {/* Room at the foot of the page, so the bar never hides the last lines. */}
@@ -33,12 +35,12 @@ function Bar() {
         <button
           type="button"
           onClick={() => store.setOpen(true)}
-          aria-label={`View order: ${items}, ${formatPaise(summary.totalPaise)}`}
+          aria-label={`View order: ${items}, ${formatPaise(total)}`}
           className="pointer-events-auto flex min-h-14 w-full max-w-md animate-in items-center gap-3 rounded-full bg-leaf pr-4 pl-5 font-bold text-ink shadow-2xl fade-in slide-in-from-bottom-4"
         >
           <ShoppingBag aria-hidden="true" className="size-5" />
           <span key={summary.count} className="animate-in tabular-nums zoom-in-90">
-            {items} · {formatPaise(summary.totalPaise)}
+            {items} · {formatPaise(total)}
           </span>
           <span className="ml-auto flex items-center uppercase">
             View order

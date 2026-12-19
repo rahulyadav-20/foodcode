@@ -1,6 +1,7 @@
 "use server";
 
 import { bookingError, type FloorTable } from "@/lib/booking/status";
+import { sendWaitingMessages } from "@/lib/notify/send";
 import { startsAt } from "@/lib/booking/slots";
 import { withinRateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
@@ -52,6 +53,7 @@ export async function bookTable(input: unknown): Promise<BookResult> {
     },
   });
   if (error) return { ok: false, message: bookingError(error.message), taken: error.message === "table_taken" };
+  sendWaitingMessages();
 
   return { ok: true, token: (data as { token: string }).token };
 }

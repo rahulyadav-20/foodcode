@@ -9,6 +9,7 @@ import {
   removeDishes,
   removeStaff,
   serviceDb,
+  tempPhone,
   type TempStaff,
 } from "../../../backend/tests/support";
 import { signIn, watchForErrors } from "./helpers";
@@ -217,7 +218,7 @@ test("the owner creates a cashier, who cannot manage the menu or staff", async (
   const cashier = {
     id: "",
     name: `Test cashier ${tag}`,
-    email: `test-cashier-${tag}@foodcode.test`,
+    email: `test-cashier-${tag}@gmail.com`,
     password: `temporary-${tag}`,
   };
   const db = serviceDb();
@@ -226,7 +227,8 @@ test("the owner creates a cashier, who cannot manage the menu or staff", async (
     await page.goto("/admin/staff");
     const form = page.getByRole("form", { name: "Add staff member" });
     await form.getByLabel("Full name").fill(cashier.name);
-    await form.getByLabel("Email").fill(cashier.email);
+    await form.getByLabel("Gmail").fill(cashier.email);
+    await form.getByLabel("Mobile number").fill(tempPhone().slice(3));
     await form.getByLabel("Temporary password").fill(cashier.password);
     await form.getByRole("button", { name: "Create account" }).click();
     await expect(page.locator(`[data-staff="${cashier.email}"]`)).toBeVisible();
@@ -235,7 +237,7 @@ test("the owner creates a cashier, who cannot manage the menu or staff", async (
     const cashierPage = await context.newPage();
     await signIn(cashierPage, cashier);
     await expect(cashierPage.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(
-      ["Overview", "Orders", "POS", "Bookings", "Attendance"],
+      ["Overview", "Orders", "POS", "Bookings", "Closing", "Attendance"],
     );
     for (const path of ["/admin/menu", "/admin/staff", "/admin/kitchen"]) {
       await cashierPage.goto(path);

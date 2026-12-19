@@ -6,7 +6,6 @@ import { ConfirmAction } from "@/components/admin/confirm-action";
 import { CheckboxField, TextAreaField, TextField } from "@/components/admin/fields";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
-import { paiseToInput } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { createOffer, deleteOffer, saveDetails, updateOffer } from "./actions";
 
@@ -26,8 +25,7 @@ export default async function WebsitePage() {
     const value = row(key)?.value;
     return typeof value === "string" ? value : "";
   };
-  const hours = row("opening_hours")?.value as { open?: string; close?: string } | null | undefined;
-  const delivery = row("delivery")?.value as { pincodes?: string[]; charge_paise?: number } | null | undefined;
+  const hours = row("opening_hours")?.value as { open?: string; close?: string; enforce?: boolean } | null | undefined;
   const version = settings.data.map((setting) => setting.updated_at).sort().at(-1);
 
   return (
@@ -52,6 +50,9 @@ export default async function WebsitePage() {
                 defaultValue={hours?.close ?? ""}
                 hint={row("opening_hours")?.updated_by ? undefined : "Not shown on the website until you press Save."}
               />
+              <div className="sm:col-span-2">
+                <CheckboxField label="Also stop website orders outside these hours" name="enforceHours" defaultChecked={hours?.enforce === true} />
+              </div>
               <TextField label="Seating note" name="seatingNote" className="sm:col-span-2" maxLength={200} defaultValue={text("seating_note")} />
               <TextField
                 label="Booking length in minutes"
@@ -70,21 +71,7 @@ export default async function WebsitePage() {
                 className="sm:col-span-2"
                 maxLength={20}
                 defaultValue={text("whatsapp_number")}
-                hint="Adds an “Order on WhatsApp” button at checkout. Leave empty to hide it."
-              />
-              <TextField
-                label="Delivery PIN codes"
-                name="pincodes"
-                maxLength={400}
-                defaultValue={delivery?.pincodes?.join(", ") ?? ""}
-                hint="Separate with commas. Delivery stays off until online payment is added."
-              />
-              <TextField
-                label="Delivery charge in ₹"
-                name="deliveryCharge"
-                inputMode="decimal"
-                maxLength={9}
-                defaultValue={delivery?.pincodes?.length ? paiseToInput(delivery.charge_paise ?? 0) : ""}
+                hint="Adds an “Order on WhatsApp” button for delivery at checkout. Leave empty to hide it."
               />
             </Fragment>
             <SubmitButton className="sm:justify-self-start">Save details</SubmitButton>

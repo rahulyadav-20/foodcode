@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache";
 
 import { authorize } from "@/lib/auth/session";
-import { orderError } from "@/lib/orders/status";
+import { sendWaitingMessages } from "@/lib/notify/send";
+import { isApp, orderError } from "@/lib/orders/status";
 import { whatsappLink } from "@/lib/orders/whatsapp";
 import { withinRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mobileSchema, phoneCodeSchema, posOrderSchema } from "@/lib/validation";
 
 export type PosResult =
-  | { ok: true; orderNo: number; totalPaise: number }
+  | { ok: true; orderNo: number; totalPaise: number; payoutPaise: number | null }
   | { ok: false; message: string; fieldErrors?: Record<string, string[] | undefined> };
 
 export async function placeCounterOrder(input: unknown): Promise<PosResult> {
@@ -33,6 +34,11 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
     tableCode = data?.code ?? null;
   }
 
+  // The app has the customer's number, takes the money and allows its own offers.
+  const app = isApp(order.kind)
+    ? { app: order.kind, app_ref: order.appRef, app_total_paise: order.appTotal, phone: null, discount_paise: 0, coupon: "", points: 0 }
+    : null;
+
   // place_order works out every price itself and checks the staff role again.
   const { data, error } = await db.rpc("place_order", {
     p_order: {
@@ -47,15 +53,21 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
       coupon: order.coupon,
       points: order.points,
       paid: order.paid,
+      ...app,
     },
     p_lines: order.lines,
     p_staff_id: ctx.staff.id,
   });
-  if (error) return { ok: false, message: orderError(error.message, error.details) };
+  if (error) {
+    // Two people typed in the same app order at the same moment.
+    const twice = error.message.includes("orders_app_ref_unique");
+    return { ok: false, message: orderError(twice ? "app_ref_used" : error.message, error.details) };
+  }
 
+  sendWaitingMessages();
   revalidatePath("/admin", "layout");
-  const saved = data as { order_no: number; total_paise: number };
-  return { ok: true, orderNo: saved.order_no, totalPaise: saved.total_paise };
+  const saved = data as { order_no: number; total_paise: number; payout_paise?: number | null };
+  return { ok: true, orderNo: saved.order_no, totalPaise: saved.total_paise, payoutPaise: saved.payout_paise ?? null };
 }
 
 /** What a coupon would take off, so the right money is asked for. */

@@ -43,6 +43,21 @@ describe("order details", () => {
     expect(posOrderSchema.safeParse({ ...counter, discount: "-5" }).success).toBe(false);
   });
 
+  it("asks for the app's order number and order value", () => {
+    const zomato = { ...web, kind: "zomato", phone: "", discount: "", paid: false };
+    expect(posOrderSchema.safeParse(zomato).success).toBe(false);
+    expect(posOrderSchema.safeParse({ ...zomato, appRef: "   " }).success).toBe(false);
+    expect(posOrderSchema.safeParse({ ...zomato, appRef: "6231" }).success).toBe(false);
+    expect(posOrderSchema.parse({ ...zomato, kind: "toing", appRef: " 6231 ", appTotal: "325.25" })).toMatchObject({
+      appRef: "6231",
+      appTotal: 32525,
+    });
+    expect(posOrderSchema.parse({ ...zomato, appRef: "6231", appTotal: "349.5" }).appTotal).toBe(34950);
+    for (const appTotal of ["0", "-5", "abc"]) {
+      expect(posOrderSchema.safeParse({ ...zomato, appRef: "6231", appTotal }).success, appTotal).toBe(false);
+    }
+  });
+
   it("makes a fresh UUID each time", () => {
     const keys = new Set(Array.from({ length: 50 }, newKey));
     expect(keys.size).toBe(50);

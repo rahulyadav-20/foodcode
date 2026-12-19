@@ -4,11 +4,28 @@ import { revalidatePath } from "next/cache";
 
 import { dbError, denied, fail, invalid, ok, type ActionState } from "@/lib/action-state";
 import { authorize } from "@/lib/auth/session";
+import { discountFrom, discountText } from "@/lib/discount";
 import { whatsappLink } from "@/lib/orders/whatsapp";
 import { requestOrigin } from "@/lib/request";
-import { campaignSchema, couponSchema, idSchema, loyaltySchema } from "@/lib/validation";
+import { campaignSchema, couponSchema, discountSchema, idSchema, loyaltySchema } from "@/lib/validation";
 
 const refresh = () => revalidatePath("/admin", "layout");
+
+export async function saveDiscount(_: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorize("manageGrowth");
+  if (!ctx) return denied();
+  const parsed = discountSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error);
+  const { enabled, percent, maxOff, minOrder } = parsed.data;
+  const value = { enabled, percent, max_paise: maxOff, min_paise: minOrder };
+
+  const { error } = await ctx.supabase.from("settings").upsert({ key: "discount", value, is_public: true }, { onConflict: "key" });
+  if (error) return dbError(error, "discount");
+
+  // The home page, the menu and the counter all show it.
+  revalidatePath("/", "layout");
+  return ok(enabled ? `Saved. It is on: ${discountText(discountFrom(value))}.` : "Saved. The discount is off.");
+}
 
 export async function addCoupon(_: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await authorize("manageGrowth");

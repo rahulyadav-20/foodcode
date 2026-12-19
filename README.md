@@ -5,10 +5,10 @@ Website and management system for the restaurant. The full specification is in
 in [legacy/index.html](legacy/index.html).
 
 **Built so far:** Phase 1 (staff sign-in and menu management), Phase 2 (the
-public website), Phase 3 (orders and kitchen), Phase 4 (table booking), Phase 8
-(inventory and expenses) and Phase 9 (reports and growth). Phases 5, 6 and 7 are
-not built as phases: there is no online payment, invoice, delivery or SMS yet,
-and no customer notes or allergies.
+public website), Phase 3 (orders and kitchen), Phase 4 (table booking), Phase 5
+(payments, bills and delivery), Phase 8 (inventory and expenses) and Phase 9
+(reports and growth). Phase 6 (customer notes and allergies) and Phase 7 (going
+live) are not built. SMS and email are in test mode: nothing is really sent.
 
 ## Folders
 
@@ -30,7 +30,7 @@ npm install
 npm run db:start    # local Supabase; the first run downloads it
 npm run setup       # writes the .env.local files from the local database
 npm run seed        # loads the menu; safe to run again
-npm run create-owner -- --email you@example.com --name "Your Name"
+npm run create-owner -- --email you@gmail.com --name "Your Name" --phone 98XXXXXXXX
 npm run dev
 ```
 
@@ -47,8 +47,8 @@ npm run dev
 | `/`               | Opening animation, spinning table, wok, menu sections, visit    |
 | `/menu`           | Search, veg and non-veg filter, Half and Full, flip book        |
 | `/set-your-table` | Dishes on a table for four in 3D, or flat on weaker devices     |
-| `/checkout`       | Dine-in or takeaway, name and mobile, then "Place order"        |
-| `/order/...`      | A private link that follows the order as it is cooked           |
+| `/checkout`       | Dine-in, takeaway or delivery, name and mobile, then order      |
+| `/order/...`      | A private link to pay by UPI and follow the order               |
 | `/book`           | Date, time, guests and a floor plan to choose a table           |
 | `/booking/...`    | A private link that shows whether the booking is confirmed      |
 | `/stop/...`       | A private link a customer uses to stop receiving offers         |
@@ -76,11 +76,18 @@ There is no kitchen video, so that section shows a drawn, animated wok.
 ## Orders
 
 1. A customer adds dishes, opens checkout and presses **Place order**. They pay at
-   the restaurant.
+   the restaurant, or by UPI once you have saved a UPI ID.
 2. The order appears under **Admin → Orders** without a refresh. Press
    **Turn sound on** once on each staff device to hear new orders.
 3. Press **Accept**. It appears on **Admin → Kitchen**, where the cook presses
    **Start cooking** and then **Ready**.
+
+   Each order has a **cooking time of 10 minutes**. The cook changes it with
+   **−5 min** and **+5 min**, before or while cooking. A countdown starts with
+   **Start cooking** and turns red when the time is up; the kitchen also rings if
+   **Turn sound on** was pressed. Adding time to a late order counts from now.
+   The customer's order page says about how long is left, and the counter and
+   rider screens show the same countdown.
 4. At the counter, press **Payment received** and then **Complete**. An order
    cannot be completed until it is paid. Rejecting or cancelling needs a reason.
 
@@ -90,14 +97,168 @@ They go straight to the kitchen.
 The server works out every price, so a changed price from a browser is ignored,
 and a double tap makes one order.
 
-- **Opening hours decide when the website takes orders.** Until you change them
-  under Admin → Website, it refuses orders outside 12:00 to 23:30.
-- The owner can **Pause online orders** on the Orders screen.
-- **Order on WhatsApp** appears at checkout once you add a WhatsApp number under
-  Admin → Website. The order is saved first, then WhatsApp opens with the message
-  typed; the customer still presses Send.
-- **Delivery is not available yet.** It needs online payment (Phase 5). PIN codes
-  and the charge can already be entered under Admin → Website.
+- **Open shop and Close shop** are on Overview and Orders, for the owner and
+  manager. Closed means the website takes no orders. Counter orders still work.
+- The button decides: opening hours are only shown, and used for table booking.
+  To also stop website orders outside those hours, tick **Also stop website orders
+  outside these hours** under Admin → Website.
+- **Order on WhatsApp** is for delivery only. It appears once you add a WhatsApp
+  number under Admin → Website. The order is saved first, then WhatsApp opens with
+  the message typed; the customer still presses Send. Dine-in and takeaway orders
+  are placed on the website.
+- A customer who picks UPI on a phone is sent to their UPI app after ordering.
+  **Use a business (merchant) UPI ID**: GPay, PhonePe and Paytm often refuse a
+  payment started by a link to a personal ID. The page also shows a QR code and
+  **Copy UPI ID**; a computer is shown only those two. The site cannot tell that
+  money arrived: check it in your bank app, then press **Payment received**.
+
+## Discount
+
+Under **Admin → Discounts**, tick **Discount is on**, type a percentage and press
+**Save discount**. You can also set:
+
+- **Most taken off in ₹**, the discount cap. Empty means no limit.
+- **Only on bills of at least ₹**. Empty means every bill.
+
+While it is on:
+
+- The home page and the menu show it, and it comes off the bill by itself. No
+  code is needed. While it is off, nothing about it is shown.
+- It applies to website, WhatsApp and counter orders. It is not taken off Swiggy,
+  Zomato or Toing orders, or off the delivery charge.
+- **A bill gets one discount.** If a customer types a coupon code, they get the
+  code or this discount, whichever saves more. A code that loses is not used up.
+- A cashier can still type an extra amount at the counter. It is recorded in the
+  activity log.
+- GST is counted on the price after the discount.
+- Orders already placed keep their price.
+
+## Swiggy, Zomato and Toing orders
+
+There is no automatic link: staff type each order in from the partner tablet.
+
+1. **Admin → POS**: add the dishes, then choose **Swiggy**, **Zomato** or
+   **Toing**.
+2. Type the **order number** and the **Order value** shown in that app (what the
+   customer paid, with GST).
+3. The bill shows what the app takes and **what you get**. Press **Send to
+   kitchen**. Stock comes down and the kitchen sees the app's name and number.
+
+The sum, starting from the order value:
+
+| Taken off | Swiggy | Toing |
+| --- | --- | --- |
+| GST on food, kept by the app | 5% | 5% |
+| Commission | 26% of the order value | 15% of the item total |
+| Payment fee | none | 2% of the item total |
+| GST on those two fees | 18% | 18% |
+| TDS | 0.1% of the item total | 0.1% of the item total |
+
+"Item total" is the order value without the 5% GST. On a ₹375.90 Swiggy order
+you get ₹242.32; on a ₹325.25 Toing order, ₹247.31.
+
+- These rates come from one payout screen of each app. Check them against more
+  orders, and change them under **Admin → Settings → Delivery apps** if an app
+  changes them. Zomato's are empty until you enter them.
+- It is an expected figure. Complaint charges, cancellation charges, ads and other
+  deductions are not predicted.
+- An order keeps the sum worked out when it was typed in.
+- It counts as paid through the app, so it is not in your cash or UPI totals.
+- No GST of yours is counted and no bill is made, because the app bills its
+  customer. Please confirm this with your accountant.
+- If the app cancels the order, cancel it here too.
+- Do not also add the app's commission under **Expenses**: it is already taken off.
+
+## Settings
+
+**Admin → Settings** holds the UPI ID (owner only), GSTIN, FSSAI number, GST rate,
+bill paper size, delivery, delivery app rates and alerts.
+
+## Delivery riders
+
+Make a login for each rider under **Admin → Staff**, with the role **Delivery
+rider**. On their phone they sign in at `/admin` and get one screen,
+**Deliveries**:
+
+- **Being cooked**, **Ready to pick up** and **On the way**, with the address,
+  **Directions**, the dishes and the cash to collect.
+- A delivery shows on every rider's screen until one presses **Picked up**. Then
+  it is theirs alone, and they see the customer's name and a **Call** button. To
+  give it to one rider from the start, open **Assign a rider** on the order.
+- **Delivered** finishes the order. For cash on delivery the button says how much,
+  and records that the rider took it. The top of the screen adds up today's cash,
+  so collect it from them before you close the day.
+- Press **Turn sound on** to hear when food is ready.
+
+For someone without a login, type their name and number under **Assign a rider**
+and press **Send to rider on WhatsApp**: the message has the customer, the
+address, the directions and what to collect. You press Send in WhatsApp.
+
+The owner and manager can open **Deliveries** too, and see every rider's.
+
+## Delivery
+
+An address is accepted if **either** of these is true:
+
+- it is inside a circle around the restaurant, **3.5 km** unless you change it, or
+- its **PIN code** is on your list.
+
+- **Admin → Settings → Delivery** holds the restaurant's place on the map, the
+  distance, the PIN codes, the delivery charge and a smallest food total. Delivery
+  is off until there is a place or a PIN code.
+- Every delivery order needs the customer to press **Share my location**, so the
+  delivery person can be given directions. Then it is accepted if they are near
+  enough or their PIN code is listed. The distance is a straight line, not the
+  road. A customer who blocks location can still choose takeaway.
+- A PIN code is only what the customer types, so a far address can use a listed
+  one. Read the address before you accept.
+- The order shows how far it is and a **Directions** link. See **Delivery
+  riders** below for how it reaches the rider.
+- **Stop delivery** and **Start delivery** are beside the shop buttons.
+- **A phone shares its location only with a secure (https) site.** Until the site
+  is published, delivery can be ordered only from this computer.
+- The location comes from the customer's device and can be faked. Check the
+  address before you accept.
+
+Choose how customers order:
+
+| Choice              | What the customer does                                      |
+| ------------------- | ----------------------------------------------------------- |
+| "Place order"       | Orders on the website and pays by UPI                       |
+| "Order on WhatsApp" | WhatsApp opens with every dish, the total and the address   |
+
+You can turn on one or both. A WhatsApp order is saved in Admin → Orders first, so
+it is not lost if the customer never presses Send. **Cash on delivery** is a
+separate tick box, off at first (the specification says delivery is UPI only).
+
+With no UPI ID saved, only WhatsApp orders (or cash, if allowed) work: send your
+payment details in the chat, then press **Payment received**.
+
+## Payments, bills and day closing
+
+- **UPI.** The customer sees a QR code for the exact amount and can send the
+  12-digit UTR number and a screenshot. **Check the money in your own UPI app**,
+  then press **Payment received**. Until then the order does not reach the kitchen.
+  The same UTR cannot be used twice. A payment waiting over 15 minutes is marked
+  on the Orders screen; nothing is cancelled by itself.
+- **Split payment.** On an order, open **Split or pay another way** to record part
+  in cash and part by UPI.
+- **Refunds.** Send the money from your UPI app or the cash drawer, then press
+  **Refund** and record the amount and reason.
+- **Bills.** A bill gets its number when an order is paid, or when you press
+  **Bill**. Numbers run on through each April-to-March year. Bills cannot be
+  changed or deleted; a cancelled order's bill is marked cancelled. Print on 58 mm
+  or 80 mm paper.
+- **Day closing.** **Admin → Closing** shows the cash that should be in the drawer
+  and the UPI money to match with your bank. Count the cash and press **Close day**.
+
+## SMS and email alerts
+
+Turn on **Write alerts** under **Admin → Settings**. The system then writes a
+message for you when a web order or booking arrives, and for the customer when an
+order is accepted, ready, on its way or cancelled, or a booking is confirmed. The
+list on the same screen shows them as **Test only, not sent**. Real sending needs
+an SMS or email provider and DLT-approved templates.
 
 ## Table booking
 
@@ -156,21 +317,29 @@ other costs.
 ## Reports
 
 **Admin → Reports** shows **1D, 3D, 7D and 30D**, each compared with the same
-stretch just before. It covers sales by day, hour and order type, dishes,
-ingredients, wastage, expenses, cancellations, bookings, coupons and attendance.
-**Excel** and **CSV** download the same figures as the screen.
+stretch just before. It covers sales by channel, day, hour and order type, each
+delivery app's deductions, dishes, ingredients, wastage, expenses, cancellations,
+bookings, coupons and attendance. **Excel** and **CSV** download the same figures
+as the screen.
+
+Under the period, choose **All orders** or any mix of **Dine-in, Takeaway,
+Delivery, Swiggy, Zomato and Toing**. Takeaway means your own takeaway orders, not
+the apps'. For a choice of channels, expenses, purchases, bookings and attendance
+are left out, because they belong to the whole restaurant.
 
 - A sale counts when **Payment received** is pressed.
-- Profit is sales, less GST, ingredients used, wasted stock and expenses. It is
-  only as good as what has been entered: an ingredient never entered as bought
-  has no cost. Only the owner sees it.
+- Profit is sales, less refunds, GST, delivery app deductions, ingredients used,
+  wasted stock and expenses. It is only as good as what has been entered: an
+  ingredient never entered as bought has no cost. Only the owner sees it. For a
+  choice of channels it is called "Left after food and app fees".
 
 ## Coupons, points, feedback and campaigns
 
-All under **Admin → Growth**.
+All under **Admin → Discounts**, with the discount above.
 
 - **Coupons:** percent or rupees off, with a smallest bill, a use limit and
-  dates. Customers type the code at checkout; staff can type it in the POS.
+  dates. Customers type the code at checkout; staff can type it in the POS. The
+  code box is shown only while some code can be used.
 - **Loyalty points:** **off until you turn them on**. The starting numbers
   (5 points for each ₹100, ₹1 a point, at least 50 to use) are examples to change.
   Points are used at the counter. The POS needs a 6-digit code first, which staff
@@ -193,11 +362,27 @@ and manager can see everyone's times and correct them.
 | ------------ | ---------------------------------------------------- |
 | Owner        | Everything                                           |
 | Manager      | Everything except staff accounts and profit          |
-| Cashier      | Overview, orders, POS, payments and bookings         |
+| Cashier      | Overview, orders, POS, payments, bookings, closing   |
 | Kitchen      | Kitchen screen only: no prices or customer details   |
 | Store keeper | Inventory only                                       |
+| Delivery rider | Deliveries screen only                             |
 
 Everyone records their own attendance.
+
+**Accounts.** Only an owner can add an account, change its role, turn it off, or
+change what it signs in with. Nobody can change their own role or access from the
+website, the owner included: do that in the database (Supabase Studio, `staff`
+table). There is no public sign-up. Staff sign in with their
+email or mobile number, and their password; no code is sent by SMS. New accounts
+need a Gmail address and a mobile number. Accounts made earlier with another
+address keep working.
+
+The admin menu shows each person only the screens their role can open, with what
+is used most first: **Daily work**, **Menu and stock**, **Money and growth**,
+**Setup** and **Team**. On a computer it is down the left side. On a tablet the
+daily screens are in a row, on a phone the first four, and the rest are under
+**More**. The groups are in
+[frontend/src/lib/auth/menu.ts](frontend/src/lib/auth/menu.ts).
 
 Permissions are checked twice: by the server on every page and action
 ([frontend/src/lib/auth](frontend/src/lib/auth)), and by Row Level Security in
@@ -213,10 +398,11 @@ npm test            # logic and database rules; needs the local database
 npm run test:e2e    # builds, then drives Chrome through the screens
 ```
 
-The browser tests use the Google Chrome installed on your computer. Tests that
-write data refuse to run against a hosted database, and remove what they create.
-They change a few settings while they run and then put them back, so **do not run
-them while the restaurant is using the same database**.
+**Run `npm test` and `npm run test:e2e` only on a database you can throw away.**
+They make bills, which cannot be deleted, so your bill numbers would move on and
+test bills would stay. They also change settings while they run. Tests that write
+data refuse to run against a hosted database. The browser tests use the Google
+Chrome installed on your computer.
 
 Money is stored as whole paise. After changing a migration, run
 `npm run db:reset` (this empties the local database) and `npm run db:types`.
@@ -230,9 +416,9 @@ Before you start:
 - Vercel's free plan is for non-commercial use only, so a restaurant needs a paid
   plan.
 - A free Supabase project pauses when it is not used for a while.
-- Customers could order, book a table and pay at the restaurant, but not pay
-  online or get delivery yet.
-- Reports do not subtract refunds: refunds come with Phase 5.
+- SMS and email are not sent yet.
+- UPI has not been tried with a real payment, nor bills on a real printer. Try
+  both with a small amount first.
 - Check the opening hours, and print table QR codes only after it is live.
 
 Steps:
@@ -267,16 +453,21 @@ own rate limits, which cover calls made to it directly.
 
 **8850819170** is saved as the WhatsApp number and as the number for SMS alerts
 in the database on this computer, and the menu loader sets it on a new one. **No
-SMS is sent yet**: that is Phase 5 and needs an SMS provider. It is not shown as
-the number to call.
+SMS is sent yet**: that needs an SMS provider. It is not shown as the number to
+call.
 
-These are left empty, not invented: address, phone, email, delivery area and
-charge (add them under Admin → Website), UPI ID and account name, GSTIN, FSSAI
-number, printer size, domain name, logo and photos. UPI payment stays off until a
-UPI ID exists. There is no screen yet for the payment and tax details.
+These are left empty, not invented:
+
+- **Admin → Settings:** UPI ID and account name, delivery place and charge,
+  GSTIN and FSSAI number. UPI stays off until a UPI ID exists. The bill paper size
+  starts at 80 mm.
+- **Admin → Website:** phone and email.
+- Domain name, logo and photos.
 
 ## Please confirm
 
+- **PIN code.** The address you gave ends in 400701. Public listings give 400708
+  for Sector 8A, Airoli. Both are accepted for delivery for now.
 - **Egg rice prices.** As printed, egg rice costs more than chicken rice: Egg
   Fried Rice ₹150 (chicken ₹130), Egg Schezwan Rice ₹170 (₹140), Egg Trippel
   Rice ₹200 (chicken ₹180). Is that right?

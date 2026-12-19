@@ -3,12 +3,17 @@
 import { Minus, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 
+import { PayoutLines } from "@/components/admin/payout-lines";
+import { VegMark } from "@/components/site/veg-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { appPayout, type AppRates } from "@/lib/app-payout";
+import { discountLabel, discountOffPaise, oneDiscount } from "@/lib/discount";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { newKey } from "@/lib/new-key";
+import { APP_LABELS, isApp } from "@/lib/orders/status";
 import { addChoice, lineKey, setQty, summarize, type CartLine, type Choice } from "@/lib/site/cart";
 import type { Catalog, Dish } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
@@ -21,10 +26,13 @@ const KINDS = [
   ["walk_in", "Walk-in"],
   ["phone", "Phone"],
   ["table", "Table"],
+  ["swiggy", APP_LABELS.swiggy],
+  ["zomato", APP_LABELS.zomato],
+  ["toing", APP_LABELS.toing],
 ] as const;
 type Kind = (typeof KINDS)[number][0];
 
-const EMPTY = { name: "", phone: "", note: "", discount: "", coupon: "", points: "", paid: false };
+const EMPTY = { name: "", phone: "", note: "", discount: "", coupon: "", points: "", paid: false, appRef: "", appTotal: "" };
 
 function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
   const [addonIds, setAddons] = useState<string[]>([]);
@@ -35,8 +43,10 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex flex-wrap items-center gap-2">
+        {/* The mark sits in the first line of text, so a long name keeps the full width. */}
         <span className="min-w-0 flex-1 font-semibold">
-          {dish.name}
+          <VegMark diet={dish.diet} className="mr-1.5 align-[-3px]" />
+          <span>{dish.name}</span>
           {dish.soldOut ? <span className="ml-2 text-destructive">Sold out</span> : null}
         </span>
         {sizes.map((size) => (
@@ -45,6 +55,7 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
             type="button"
             variant="outline"
             size="sm"
+            className="max-sm:px-2"
             disabled={dish.soldOut}
             aria-label={`${size.name === "Add" ? "" : `${size.name} `}${dish.name}, ${formatPaise(size.pricePaise)}`}
             onClick={() => {
@@ -80,12 +91,18 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
 export function PosForm({
   catalog,
   tables,
+  coupons,
   loyalty,
+  rates,
 }: {
   catalog: Catalog;
   tables: { id: string; name: string }[];
+  /** Whether any coupon could be used today. */
+  coupons: boolean;
   /** Null when points are turned off. */
   loyalty: CounterLoyalty | null;
+  /** What each delivery app keeps. */
+  rates: AppRates;
 }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [kind, setKind] = useState<Kind>("walk_in");
@@ -99,6 +116,7 @@ export function PosForm({
   const [checking, startCheck] = useTransition();
   const [pending, startTransition] = useTransition();
   const attempt = useRef<{ signature: string; key: string } | null>(null);
+  const bill = useRef<HTMLFormElement>(null);
 
   // Next.js keeps this page, hidden, after you leave. An old message must go.
   useLayoutEffect(() => () => setResult(null), []);
@@ -108,14 +126,25 @@ export function PosForm({
     setLines((current) => addChoice(current, choice));
   };
   const summary = summarize(lines, catalog);
-  const discount = Math.min(rupeesToPaise(fields.discount.trim() || "0") ?? 0, summary.totalPaise);
-  const base = summary.totalPaise - discount;
-  const quoted = quote && quote.code === fields.coupon.trim() && quote.base === base ? quote : null;
+  const app = isApp(kind) ? APP_LABELS[kind] : null;
+  // The restaurant's own discount, not on what was ordered through an app.
+  const ownOff = app ? 0 : discountOffPaise(summary.totalPaise, catalog.discount);
+  // What the cashier gives on top of it.
+  const extra = Math.min(rupeesToPaise(fields.discount.trim() || "0") ?? 0, summary.totalPaise - ownOff);
+  // A code is measured on the food less the cashier's discount.
+  const couponBase = summary.totalPaise - extra;
+  const quoted = quote && quote.code === fields.coupon.trim() && quote.base === couponBase ? quote : null;
   const couponOff = quoted?.off ?? 0;
+  const off = oneDiscount(ownOff, couponOff);
+  const base = summary.totalPaise - off.ownPaise - off.couponPaise - extra;
   const points = loyalty && fields.phone.trim() ? Math.max(0, Math.trunc(Number(fields.points) || 0)) : 0;
   const pointsOff = loyalty ? points * loyalty.paisePerPoint : 0;
-  const taxable = Math.max(0, base - couponOff - pointsOff);
-  const total = catalog.taxIncluded ? taxable : taxable + Math.round((taxable * catalog.gstPercent) / 100);
+  const taxable = Math.max(0, base - pointsOff);
+  const counterTotal = catalog.taxIncluded ? taxable : taxable + Math.round((taxable * catalog.gstPercent) / 100);
+  // An app order is worth what the app says, with no GST of ours on top.
+  const appValue = app ? rupeesToPaise(fields.appTotal.trim()) || 0 : 0;
+  const payout = isApp(kind) && appValue ? appPayout(kind, appValue, rates) : null;
+  const total = app ? appValue || summary.totalPaise : counterTotal;
   const table = tableId ?? tables[0]?.id ?? null;
 
   const query = search.trim().toLowerCase();
@@ -136,7 +165,11 @@ export function PosForm({
           kind,
           tableId: kind === "table" ? table : null,
           ...fields,
+          // A code that loses to the discount is not sent.
+          coupon: quoted && !quoted.problem && !off.couponPaise ? "" : fields.coupon,
           points,
+          // Boxes that are hidden for an app order must not stop it.
+          ...(app ? { phone: "", discount: "", coupon: "", points: 0, paid: false } : {}),
           lines,
         });
         if (!saved.ok) {
@@ -147,7 +180,8 @@ export function PosForm({
         setQuote(null);
         setLines([]);
         setFields(EMPTY);
-        setResult({ ok: true, message: `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}` });
+        const share = saved.payoutPaise === null ? "" : ` · you get ${formatPaise(saved.payoutPaise)}`;
+        setResult({ ok: true, message: `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}` });
       } catch {
         setResult({ ok: false, message: "Not sent. Check the connection and press the button again." });
       }
@@ -157,12 +191,12 @@ export function PosForm({
   const checkCoupon = () => {
     const code = fields.coupon.trim();
     startCheck(async () => {
-      const answer = await quoteCounterCoupon(code, base, fields.phone).catch(() => null);
-      setQuote({ code, base, ...(answer?.ok ? { off: answer.offPaise } : { problem: answer?.message ?? "Try again." }) });
+      const answer = await quoteCounterCoupon(code, couponBase, fields.phone).catch(() => null);
+      setQuote({ code, base: couponBase, ...(answer?.ok ? { off: answer.offPaise } : { problem: answer?.message ?? "Try again." }) });
     });
   };
 
-  const field = (name: "name" | "phone" | "note" | "discount" | "coupon", label: string, props: object = {}) => (
+  const field = (name: "name" | "phone" | "note" | "discount" | "coupon" | "appRef" | "appTotal", label: string, props: object = {}) => (
     <div className="flex flex-col gap-1">
       <Label htmlFor={`pos-${name}`}>{label}</Label>
       <Input
@@ -227,12 +261,26 @@ export function PosForm({
           ))}
           {categories.length === 0 && feasts.length === 0 ? <p className="py-4">No dish matches.</p> : null}
         </div>
+        {/* It rides the bottom of a phone's screen until the bill itself comes up. */}
+        {summary.count > 0 ? (
+          <button
+            type="button"
+            onClick={() => bill.current?.scrollIntoView({ behavior: "smooth" })}
+            className="sticky bottom-3 z-20 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-primary px-4 font-bold text-primary-foreground shadow-lg lg:hidden"
+          >
+            <span className="tabular-nums">
+              {summary.count} {summary.count === 1 ? "item" : "items"} · {formatPaise(total)}
+            </span>
+            <span>See the bill ↓</span>
+          </button>
+        ) : null}
       </section>
 
       <form
+        ref={bill}
         aria-label="Bill"
         noValidate
-        className="flex flex-col gap-3 rounded-xl border bg-card p-3 lg:sticky lg:top-16"
+        className="flex scroll-mt-20 flex-col gap-3 rounded-xl border bg-card p-3 lg:sticky lg:top-16"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -272,12 +320,16 @@ export function PosForm({
           ))}
         </ul>
 
-        <fieldset className="flex gap-2">
+        {/* Three ways of ordering here, then the three apps below them. */}
+        <fieldset className="grid grid-cols-6 gap-2">
           <legend className="sr-only">Kind of order</legend>
           {KINDS.map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border font-semibold has-checked:bg-primary has-checked:text-primary-foreground has-disabled:opacity-50 has-focus-visible:ring-3 has-focus-visible:ring-ring"
+              className={cn(
+                "flex min-h-11 cursor-pointer items-center justify-center rounded-lg border font-semibold has-checked:bg-primary has-checked:text-primary-foreground has-disabled:opacity-50 has-focus-visible:ring-3 has-focus-visible:ring-ring",
+                "col-span-2",
+              )}
             >
               <input
                 type="radio"
@@ -303,43 +355,79 @@ export function PosForm({
             </NativeSelect>
           </div>
         ) : null}
-        <div className="grid gap-2 sm:grid-cols-2">
-          {field("name", "Customer name", { maxLength: 60 })}
-          {field("phone", kind === "phone" ? "Mobile number" : "Mobile (optional)", { type: "tel", maxLength: 20 })}
-        </div>
+        {app ? (
+          <>
+            {field("appRef", `Order number in ${app}`, { maxLength: 40 })}
+            {field("appTotal", `Order value in ${app} ₹`, { inputMode: "decimal", maxLength: 9, placeholder: "With GST, as the app shows it" })}
+            {field("name", "Customer name (optional)", { maxLength: 60 })}
+          </>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {field("name", "Customer name", { maxLength: 60 })}
+            {field("phone", kind === "phone" ? "Mobile number" : "Mobile (optional)", { type: "tel", maxLength: 20 })}
+          </div>
+        )}
         {field("note", "Note for the kitchen", { maxLength: 200 })}
-        {field("discount", "Discount in ₹", { inputMode: "decimal", maxLength: 9 })}
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">{field("coupon", "Coupon code", { maxLength: 20, autoCapitalize: "characters" })}</div>
-          <Button type="button" variant="outline" disabled={checking || !fields.coupon.trim() || summary.count === 0} onClick={checkCoupon}>
-            Check code
-          </Button>
-        </div>
-        {quoted ? (
-          <p role="status" className={cn("text-sm font-semibold", quoted.problem && "text-destructive")}>
-            {quoted.problem ?? `Coupon takes off ${formatPaise(couponOff)}.`}
+        {app ? (
+          <p className="text-sm text-muted-foreground">Paid through {app}. No GST or bill from you.</p>
+        ) : (
+          <>
+            {field("discount", ownOff ? "Extra discount in ₹" : "Discount in ₹", { inputMode: "decimal", maxLength: 9 })}
+            {coupons ? (
+              <>
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">{field("coupon", "Coupon code", { maxLength: 20, autoCapitalize: "characters" })}</div>
+                <Button type="button" variant="outline" disabled={checking || !fields.coupon.trim() || summary.count === 0} onClick={checkCoupon}>
+                  Check code
+                </Button>
+              </div>
+              {quoted ? (
+                <p role="status" className={cn("text-sm font-semibold", quoted.problem && "text-destructive")}>
+                  {quoted.problem ??
+                    (off.couponPaise
+                      ? `Coupon takes off ${formatPaise(couponOff)}${ownOff ? " in place of the discount" : ""}.`
+                      : "The discount saves more than this code, so the code is not used.")}
+                </p>
+              ) : null}
+              </>
+            ) : null}
+            {loyalty && fields.phone.trim().length >= 10 ? (
+              <LoyaltyPanel
+                key={fields.phone.trim()}
+                phone={fields.phone}
+                minPoints={loyalty.minPoints}
+                points={fields.points}
+                onPoints={(value) => setFields((current) => ({ ...current, points: value }))}
+              />
+            ) : null}
+            <label className="flex min-h-11 items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={fields.paid}
+                onChange={(event) => setFields((current) => ({ ...current, paid: event.target.checked }))}
+              />
+              Paid now (cash or card machine)
+            </label>
+          </>
+        )}
+        {off.ownPaise || off.couponPaise ? (
+          <p className="flex justify-between border-t pt-2 font-semibold">
+            <span>{off.couponPaise ? `Coupon ${fields.coupon.trim().toUpperCase()}` : discountLabel(catalog.discount)}</span>
+            <span data-testid="pos-discount" className="tabular-nums">
+              −{formatPaise(off.ownPaise || off.couponPaise)}
+            </span>
           </p>
         ) : null}
-        {loyalty && fields.phone.trim().length >= 10 ? (
-          <LoyaltyPanel
-            key={fields.phone.trim()}
-            phone={fields.phone}
-            minPoints={loyalty.minPoints}
-            points={fields.points}
-            onPoints={(value) => setFields((current) => ({ ...current, points: value }))}
-          />
+        {payout ? (
+          <section aria-label={`What ${app} pays`} className="rounded-lg bg-muted p-2">
+            <PayoutLines payout={payout} />
+          </section>
+        ) : app && appValue && !payout ? (
+          <p className="text-sm font-semibold">{app}’s rates are not set, so your share is not worked out. Set them in Settings.</p>
         ) : null}
-        <label className="flex min-h-11 items-center gap-2 font-medium">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
-            checked={fields.paid}
-            onChange={(event) => setFields((current) => ({ ...current, paid: event.target.checked }))}
-          />
-          Paid now (cash or card machine)
-        </label>
         <p className="flex justify-between border-t pt-2 text-lg font-bold">
-          <span>Total</span>
+          <span>{app && !appValue ? "Total at menu prices" : "Total"}</span>
           <span data-testid="pos-total" className="tabular-nums">
             {formatPaise(total)}
           </span>

@@ -67,7 +67,8 @@ test("an order from a table's phone reaches admin and the kitchen without a refr
     await phone.getByRole("button", { name: /^View order: 1 item, ₹50/ }).click();
     await phone.getByRole("dialog").getByRole("link", { name: "Checkout" }).click();
     await expect(phone.getByRole("radio", { name: "Dine-in" })).toBeChecked();
-    await expect(phone.getByRole("radio", { name: /Delivery/ })).toBeDisabled();
+    // Delivery is off, so it is not offered.
+    await expect(phone.getByRole("radio", { name: /Delivery/ })).toHaveCount(0);
     await fillContact(phone, name);
     await placeButton(phone).click();
 
@@ -157,7 +158,7 @@ test("a cashier bills at the counter, and rejects a website order with a reason"
     const web = await createWebOrder(name);
     await signIn(page, cashier);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "POS", "Bookings", "Attendance"]);
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "POS", "Bookings", "Closing", "Attendance"]);
     for (const path of ["/admin/tables", "/admin/kitchen"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/admin\/no-access$/);
@@ -188,6 +189,7 @@ test("a cashier bills at the counter, and rejects a website order with a reason"
     await page.goto("/admin/orders");
     const card = page.locator(`[data-order="${web.order_no}"]`);
     await expect(card.getByRole("link", { name: "Reply on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/919876543210\?text=/);
+    await card.getByText("More", { exact: true }).click();
     await card.getByRole("button", { name: "Reject" }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByLabel("Reason").fill("Out of chicken today");

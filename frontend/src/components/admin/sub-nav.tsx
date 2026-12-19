@@ -21,8 +21,8 @@ export function SubNav({
           href={link.href}
           aria-current={link.href === current ? "page" : undefined}
           className={cn(
-            "flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm font-semibold hover:bg-muted",
-            link.href === current && "border-primary bg-primary text-primary-foreground hover:bg-primary",
+            "flex min-h-11 min-w-11 items-center justify-center rounded-full border bg-card px-4 text-sm font-semibold hover:bg-muted",
+            link.href === current && "border-tone bg-[color-mix(in_srgb,var(--tone)_24%,var(--card))] font-bold hover:bg-[color-mix(in_srgb,var(--tone)_24%,var(--card))]",
           )}
         >
           {link.label}
@@ -32,12 +32,13 @@ export function SubNav({
   );
 }
 
-export function PeriodTabs({ path, current }: { path: string; current: string }) {
+/** "keep" is the rest of the address, such as "&channels=swiggy". */
+export function PeriodTabs({ path, current, keep = "" }: { path: string; current: string; keep?: string }) {
   return (
     <SubNav
       label="Period"
-      current={`${path}?period=${current}`}
-      links={PERIODS.map((period) => ({ href: `${path}?period=${period.key}`, label: period.label }))}
+      current={`${path}?period=${current}${keep}`}
+      links={PERIODS.map((period) => ({ href: `${path}?period=${period.key}${keep}`, label: period.label }))}
     />
   );
 }
@@ -50,7 +51,7 @@ export const INVENTORY_LINKS = [
 ];
 
 export const GROWTH_LINKS = [
-  { href: "/admin/growth", label: "Coupons and points" },
+  { href: "/admin/growth", label: "Discounts and points" },
   { href: "/admin/growth/campaigns", label: "Campaigns" },
   { href: "/admin/growth/customers", label: "Customers" },
   { href: "/admin/growth/feedback", label: "Feedback" },

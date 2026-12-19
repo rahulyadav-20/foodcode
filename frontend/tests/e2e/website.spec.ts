@@ -100,13 +100,49 @@ test("the menu can be searched, filtered and read as a flip book", async ({ page
 
   await page.getByRole("button", { name: "Flip book" }).click();
   const book = page.getByRole("region", { name: /^Menu book/ });
-  await expect(page.getByText("1 of 4")).toBeVisible();
-  await expect(book.getByRole("heading")).toHaveText(["Veg Soup", "Non-Veg Soup"]);
+  await book.getByRole("button", { name: "Open the menu book" }).click();
+  await expect(page.getByText(/^Pages 1–2 of/)).toBeVisible();
+  await expect(book.getByRole("heading")).toHaveText(["What’s inside", "Veg Soup"]);
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(book.getByRole("heading")).toHaveText(["Veg Starters", "Non-Veg Starters"]);
+  await expect(page.getByText(/^Pages 3–4 of/)).toBeVisible();
   await book.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByText("3 of 4")).toBeVisible();
+  await expect(page.getByText(/^Pages 5–6 of/)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText(/^Pages 3–4 of/)).toBeVisible();
+});
+
+test("the menu book on the home page turns by swiping and takes an order", async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const book = page.getByRole("region", { name: /^Menu book\. / });
+  await book.getByRole("button", { name: "Open the menu book" }).click();
+  await expect(page.getByText(/^Page 1 of/)).toBeVisible();
+  await book.getByRole("button", { name: /^Open Veg Soup, page 2/ }).click();
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible();
+
+  // A swipe that starts on a price turns the page and adds nothing.
+  const half = book.getByRole("button", { name: /^Half ₹50: Veg Manchow Soup/ });
+  await page.waitForTimeout(1200);
+  const box = (await half.boundingBox())!;
+  const drag = async (by: number) => {
+    await page.mouse.move(box.x + 30, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30 + by, box.y + 20, { steps: 8 });
+    await page.mouse.up();
+  };
+  await drag(-110);
+  await expect(page.getByText(/^Page 3 of/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^View order/ })).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await drag(110);
+  await expect(page.getByText(/^Page 2 of/)).toBeVisible();
+
+  await half.click();
+  await expect(page.getByRole("button", { name: "View order: 1 item, ₹50" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
 });
 
 test("dishes land on the 3D table, which survives leaving the page", async ({ page }) => {
@@ -141,6 +177,71 @@ test("without WebGL the flat table is used", async ({ page }) => {
   await expect(page.getByRole("button", { name: "3D", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Half ₹50: Veg Manchow Soup" }).click();
   await expect(page.getByRole("img", { name: "A table for four with Veg Manchow Soup" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the menu book shows whole pages on small phones and tablets, and lets go of the mouse", async ({ page }) => {
+  for (const [width, height] of [[320, 640], [360, 740], [768, 1024], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/menu");
+    await page.getByRole("button", { name: "Flip book" }).click();
+    const book = page.getByRole("region", { name: /^Menu book/ });
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    await book.getByRole("button", { name: "Open the menu book" }).click();
+    // The arrow keys still work, though the cover that was pressed has gone.
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText(width < 768 ? /^Page 2 of/ : /^Pages 3–4 of/)).toBeVisible();
+    for (; ; await next.click()) {
+      const { hidden, sideways } = await book.evaluate((element) => ({
+        hidden: Math.max(0, ...[...element.querySelectorAll(".book-face:not([inert]) .overflow-y-auto")].map((e) => e.scrollHeight - e.clientHeight)),
+        sideways: document.documentElement.scrollWidth - window.innerWidth,
+      }));
+      expect({ width, hidden, sideways }).toEqual({ width, hidden: 0, sideways: 0 });
+      if (await next.isDisabled()) break;
+    }
+
+    // Pressed inside, let go outside, then only moved across.
+    const box = (await book.boundingBox())!;
+    const y = Math.max(box.y, 90) + 60;
+    await page.mouse.move(box.x + 3, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 4, y);
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    expect(await book.evaluate((e) => [...e.querySelectorAll<HTMLElement>(".book-sheet")].some((x) => x.style.transition === "none"))).toBe(false);
+
+    await page.goto("/set-your-table");
+    await expect(page.getByRole("region", { name: "Choose your dishes" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test("a plate on the 3D table says its name when tapped, seen from above or close up", async ({ page }) => {
+  // Without motion the table stands still, so the plate can be found.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  const errors = watchForErrors(page);
+  await page.goto("/set-your-table");
+  await page.getByRole("button", { name: "Half ₹50: Veg Manchow Soup" }).click();
+  const table = page.getByRole("img", { name: "A table for four in 3D with Veg Manchow Soup" });
+  await expect(table.locator("canvas")).toBeVisible();
+  const above = page.getByRole("button", { name: "Look from above" });
+  await above.click();
+  await expect(above).toHaveAttribute("aria-pressed", "true");
+  const name = page.getByText("Veg Manchow Soup · Half", { exact: true });
+  await expect(async () => {
+    const box = (await table.boundingBox())!;
+    // Round the table at the distance of a guest's place.
+    for (let i = 0; i < 12 && !(await name.isVisible()); i++) {
+      const angle = (i * Math.PI) / 6;
+      await page.mouse.click(box.x + box.width * (0.5 + Math.cos(angle) * 0.19), box.y + box.height * (0.5 + Math.sin(angle) * 0.19));
+      await page.waitForTimeout(100);
+    }
+    await expect(name).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await expect(name).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -2,9 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ArtIcon } from "@/components/admin/art-icon";
 import { AddDish } from "@/components/site/add-dish";
+import { DiscountBanner } from "@/components/site/discount-banner";
 import { DishPicture } from "@/components/site/dish-picture";
 import { FeastButton } from "@/components/site/feast-button";
+import { FlipBook } from "@/components/site/flip-book";
 import { HeroTable } from "@/components/site/hero-table";
 import { MenuUnavailable, PageLoading } from "@/components/site/loading";
 import { Reveal } from "@/components/site/motion";
@@ -12,18 +15,39 @@ import { SyncCatalog } from "@/components/site/sync-catalog";
 import { Table2D } from "@/components/site/table-2d";
 import { Ticker } from "@/components/site/ticker";
 import { Wok } from "@/components/site/wok";
+import type { Art } from "@/lib/art";
+import { areaText } from "@/lib/delivery";
 import { formatPaise } from "@/lib/money";
-import { getCatalog, getOffers, getSiteInfo, siteUrl } from "@/lib/site/data";
+import { getCatalog, getOffers, getOrdering, getSiteInfo, siteUrl } from "@/lib/site/data";
 import { formatTime } from "@/lib/site/hours";
-import type { Category, Dish } from "@/lib/site/types";
+import type { Dish } from "@/lib/site/types";
 
-const HEADING = "font-display text-4xl leading-none font-bold uppercase sm:text-6xl";
+const HEADING = "text-balance font-display text-4xl leading-none font-bold uppercase sm:text-6xl";
 const BUTTON = "inline-flex min-h-12 items-center rounded-full px-6 font-bold uppercase";
 const SECTION = "mx-auto max-w-6xl px-4 py-14 sm:py-20";
 const DRINKS = /drink|beverage|cooler|shake|juice|lassi/i;
 
-const startingPrice = (category: Category) =>
-  Math.min(...category.dishes.flatMap((dish) => [dish.pricePaise, ...dish.sizes.map((size) => size.pricePaise)]));
+const INVITE = "flex h-full flex-col items-center gap-4 rounded-[2rem] p-8 text-center shadow-2xl sm:p-12";
+const INVITE_HEADING = "text-balance font-display text-4xl leading-none font-bold uppercase sm:text-5xl";
+
+function Way({ art, title, text }: { art: Art; title: string; text: string }) {
+  return (
+    <li className="flex items-center gap-4 rounded-3xl border border-white/15 bg-white/5 p-4 sm:p-5">
+      <ArtIcon art={art} size={64} />
+      <div>
+        <h2 className="font-display text-2xl font-bold uppercase">{title}</h2>
+        <p className="text-white/80">{text}</p>
+      </div>
+    </li>
+  );
+}
+
+/** Only while delivery is on. */
+async function DeliveryWay() {
+  const ordering = await getOrdering().catch(() => null);
+  if (!ordering?.delivery) return null;
+  return <Way art="scooter" title="Delivery" text={`We deliver ${areaText(ordering.delivery)}.`} />;
+}
 
 function DishCards({ dishes }: { dishes: Dish[] }) {
   return (
@@ -75,6 +99,7 @@ async function HomeContent() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <SyncCatalog catalog={catalog} />
+      <DiscountBanner discount={catalog.discount} />
 
       {hero.length > 0 ? (
         // The spinning ring's corners stick out past a phone screen, so clip them.
@@ -86,6 +111,38 @@ async function HomeContent() {
       )}
 
       <Ticker words={["Code it. Crave it.", ...catalog.categories.map((category) => category.name)]} />
+
+      <section aria-label="Ways to order" className="mx-auto max-w-6xl px-4 pt-10 sm:pt-14">
+        <ul className="grid gap-3 sm:auto-cols-fr sm:grid-flow-col sm:gap-4">
+          <Way art="chair" title="Eat here" text="Sit down and order from your table." />
+          <Way art="bags" title="Takeaway" text="Order now and pick it up hot." />
+          <Suspense fallback={null}>
+            <DeliveryWay />
+          </Suspense>
+        </ul>
+      </section>
+
+      {food.length > 0 ? (
+        // A page in mid-turn swings wider than a phone, so clip the sides.
+        <section aria-label="Menu book" className="overflow-x-clip bg-[radial-gradient(ellipse_at_50%_60%,#5a3a12_0%,#0d100c_62%)]">
+          <div className={SECTION}>
+            <Reveal className="mb-8 text-center">
+              <h2 className={HEADING}>
+                Flip through our <span className="text-leaf">menu.</span>
+              </h2>
+              <p className="mx-auto mt-3 max-w-md text-lg text-white/80">
+                Drag a page to turn it. Tap a price to add the dish to your order.
+              </p>
+            </Reveal>
+            <FlipBook pages={catalog.categories} />
+            <p className="mt-4 text-center">
+              <Link href="/menu" className="inline-flex min-h-11 items-center font-bold text-leaf underline underline-offset-4">
+                See the full menu as a list
+              </Link>
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       {offers.length > 0 ? (
         <section aria-label="Offers" className={SECTION}>
@@ -148,49 +205,6 @@ async function HomeContent() {
         </div>
       </section>
 
-      <section aria-label="Menu sections" className={SECTION}>
-        <h2 className={HEADING}>
-          Explore our <span className="text-leaf">menu.</span>
-        </h2>
-        <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {food.map((category, i) => (
-            <li key={category.id}>
-              <Reveal delay={(i % 4) * 0.08} className="h-full">
-                <Link
-                  href={`/menu#${category.slug}`}
-                  className="group flex h-full flex-col items-center gap-2 rounded-3xl border border-white/15 bg-white/5 p-4 text-center transition hover:-translate-y-1 hover:border-leaf hover:bg-white/10"
-                >
-                  <DishPicture
-                    photo={category.dishes[0].photo}
-                    art={category.dishes[0].art}
-                    size={160}
-                    className="w-3/4 transition duration-500 group-hover:rotate-45"
-                  />
-                  <span className="font-display text-xl font-bold uppercase">{category.name}</span>
-                  <span className="text-sm text-white/75">
-                    {category.dishes.length} dishes · from {formatPaise(startingPrice(category))}
-                  </span>
-                </Link>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-label="Book a table" className="bg-leaf text-ink">
-        <div className={`${SECTION} flex flex-col items-center gap-4 text-center`}>
-          <Reveal>
-            <h2 className={HEADING}>Keep a table for you.</h2>
-            <p className="mx-auto mt-3 max-w-md text-lg font-semibold">
-              Choose the day, the time and your table. We will confirm it.
-            </p>
-            <Link href="/book" className={`${BUTTON} mt-5 bg-ink text-white hover:bg-white hover:text-ink`}>
-              Book a table
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
       {catalog.feasts.length > 0 ? (
         <section aria-label="Feasts" className="bg-cream text-ink">
           <div className={SECTION}>
@@ -250,20 +264,36 @@ async function HomeContent() {
         </section>
       ) : null}
 
-      <section aria-label="Visit us" className="bg-leaf text-ink">
-        <div className={`${SECTION} flex flex-col items-center gap-4 text-center`}>
-          <h2 className={HEADING}>Bring your hunger.</h2>
-          {info.seatingNote ? <p className="text-xl font-semibold">{info.seatingNote}</p> : null}
-          {info.hours ? (
-            <p className="font-semibold">
-              Open {formatTime(info.hours.open)} to {formatTime(info.hours.close)}
-            </p>
-          ) : null}
-          <Link href="/contact" className={`${BUTTON} bg-ink text-white`}>
-            Visit us
-          </Link>
+      {/* Side by side, in two colours, so each is its own invitation. */}
+      <div className="bg-[radial-gradient(circle_at_20%_80%,#2c4a0f_0%,#0d100c_60%)]">
+        <div className={`${SECTION} grid gap-5 text-ink md:grid-cols-2`}>
+          <section aria-label="Book a table">
+            <Reveal className={`${INVITE} bg-leaf`}>
+              <ArtIcon art="calendar" size={96} />
+              <h2 className={INVITE_HEADING}>Keep a table for you.</h2>
+              <p className="max-w-sm text-lg font-semibold">Choose the day, the time and your table. We will confirm it.</p>
+              <Link href="/book" className={`${BUTTON} mt-auto bg-ink text-white hover:bg-white hover:text-ink`}>
+                Book a table
+              </Link>
+            </Reveal>
+          </section>
+          <section aria-label="Visit us">
+            <Reveal delay={0.1} className={`${INVITE} bg-gold`}>
+              <ArtIcon art="plate" size={96} />
+              <h2 className={INVITE_HEADING}>Bring your hunger.</h2>
+              {info.seatingNote ? <p className="text-lg font-semibold">{info.seatingNote}</p> : null}
+              {info.hours ? (
+                <p className="font-semibold">
+                  Open {formatTime(info.hours.open)} to {formatTime(info.hours.close)}
+                </p>
+              ) : null}
+              <Link href="/contact" className={`${BUTTON} mt-auto bg-ink text-white hover:bg-white hover:text-ink`}>
+                Visit us
+              </Link>
+            </Reveal>
+          </section>
         </div>
-      </section>
+      </div>
     </>
   );
 }

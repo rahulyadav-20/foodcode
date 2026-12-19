@@ -12,10 +12,10 @@ export type FloorEntry = { id: string; name: string; seats: number; x: number; y
 export type Session = { id: string; table_id: string; guests: number | null; opened_at: string; billing_at: string | null };
 
 const STATES = {
-  free: { label: "Free", box: "border-border" },
-  reserved: { label: "Reserved", box: "border-accent bg-accent/20" },
-  occupied: { label: "Occupied", box: "border-primary bg-primary/10" },
-  billing: { label: "Billing", box: "border-primary bg-accent/40" },
+  free: { label: "Free", box: "tone-good" },
+  reserved: { label: "Reserved", box: "tone-warning" },
+  occupied: { label: "Occupied", box: "tone-critical" },
+  billing: { label: "Billing", box: "tone-violet" },
 } as const;
 
 /** Every table as it is now. `now` is when the page was drawn. */
@@ -53,7 +53,7 @@ export function LiveFloor({
             // Where the owner placed it, once there is room for the plan.
             style={{ "--x": table.x, "--y": table.y } as React.CSSProperties}
             className={cn(
-              "flex flex-col gap-2 rounded-xl border-2 p-3 lg:col-start-(--x) lg:row-start-(--y)",
+              "flex flex-col gap-2 rounded-xl tone-wash border-2 border-tone p-3 lg:col-start-(--x) lg:row-start-(--y)",
               STATES[state].box,
             )}
           >

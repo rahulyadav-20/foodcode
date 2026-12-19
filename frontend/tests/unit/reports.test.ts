@@ -32,7 +32,30 @@ describe("report periods", () => {
 });
 
 const report: Report = {
-  sales: { orders: 2, total_paise: 30050, gst_paise: 1431, discount_paise: 0 },
+  filtered: false,
+  sales: {
+    orders: 2,
+    total_paise: 30050,
+    gst_paise: 1431,
+    discount_paise: 0,
+    app_gst_paise: 0,
+    app_fees_paise: 0,
+    received_paise: 30050,
+  },
+  channels: [
+    {
+      channel: "dine_in",
+      orders: 2,
+      total_paise: 30050,
+      gst_paise: 0,
+      commission_paise: 0,
+      payment_fee_paise: 0,
+      fee_tax_paise: 0,
+      tds_paise: 0,
+      received_paise: 30050,
+      unknown: 0,
+    },
+  ],
   by_day: [{ day: "2026-12-19", orders: 2, total_paise: 30050 }],
   by_hour: [{ hour: 9, orders: 2, total_paise: 30050 }],
   by_type: [{ type: "dine_in", source: "pos", orders: 2, total_paise: 30050 }],
@@ -50,6 +73,7 @@ const report: Report = {
   points: { earned: 0, used: 0 },
   feedback: { count: 0, average: null },
   attendance: [{ name: "Asha", shifts: 1, minutes: 90 }],
+  money: { cash_paise: 20050, upi_paise: 10000, refunds_paise: 0 },
   profit: {
     sales_paise: 30050,
     gst_paise: 1431,
@@ -84,6 +108,49 @@ describe("report files", () => {
     expect(summary.rows.find((row) => row[0] === "Profit")).toEqual(["Profit", 11619, null]);
     expect(toCsv(sheets)).toContain("Sales,300.5,2");
     expect(sheets.find((sheet) => sheet.name === "Ingredients used")!.rows).toEqual([["Rice", 1.5, "kg", 12000]]);
+  });
+
+  it("names delivery app sales apart from counter and website ones", () => {
+    const by_type = (["web", "pos", "swiggy", "zomato", "toing"] as const).map((source) => ({
+      type: "takeaway" as const,
+      source,
+      orders: 1,
+      total_paise: 100,
+    }));
+    const sheet = buildSheets({ ...report, by_type }).find((entry) => entry.name === "Sales by order type")!;
+    expect(sheet.rows.map((row) => row[1])).toEqual(["Website", "Counter", "Swiggy", "Zomato", "Toing"]);
+    expect(sheet.rows.map((row) => row[0])).toEqual(["Takeaway", "Takeaway", "Delivery app", "Delivery app", "Delivery app"]);
+  });
+
+  it("shows what each app keeps, and leaves the restaurant's own costs out of a choice of channels", () => {
+    const swiggy = {
+      channel: "swiggy" as const,
+      orders: 1,
+      total_paise: 37590,
+      gst_paise: 1790,
+      commission_paise: 9773,
+      payment_fee_paise: 0,
+      fee_tax_paise: 1759,
+      tds_paise: 36,
+      received_paise: 24232,
+      unknown: 0,
+    };
+    const all = buildSheets({ ...report, channels: [...report.channels, swiggy] });
+    expect(all.find((sheet) => sheet.name === "Delivery apps")!.rows).toEqual([
+      ["Swiggy", 1, 37590, 1790, 9773, 0, 1759, 36, 24232, 0],
+    ]);
+    expect(all.find((sheet) => sheet.name === "Sales by channel")!.rows).toEqual([
+      ["Dine-in", 2, 30050, 30050],
+      ["Swiggy", 1, 37590, 24232],
+    ]);
+
+    const some = buildSheets({ ...report, filtered: true, channels: [swiggy] });
+    expect(some.map((sheet) => sheet.name)).not.toContain("Expenses");
+    expect(some.map((sheet) => sheet.name)).not.toContain("Attendance");
+    const names = some[0].rows.map((row) => row[0]);
+    expect(names).not.toContain("Expenses");
+    expect(names).not.toContain("Profit");
+    expect(names).toContain("Left after food and app fees");
   });
 
   it("leaves profit out when the report has none", () => {

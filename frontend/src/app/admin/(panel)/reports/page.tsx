@@ -1,16 +1,23 @@
-import { Download } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { ArtIcon } from "@/components/admin/art-icon";
 import { SalesChart } from "@/components/admin/report-chart";
 import { PeriodTabs } from "@/components/admin/sub-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import type { Art } from "@/lib/art";
 import { requirePermission } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/money";
+import { isApp } from "@/lib/orders/status";
+import { CHANNEL_LABELS, CHANNELS, channelQuery, channelsFrom, toggleChannel, type Channel } from "@/lib/reports/channels";
 import { loadReport } from "@/lib/reports/load";
 import { growth, periodFor } from "@/lib/reports/periods";
-import { buildSheets, expenseTotal, type Cell, type Column } from "@/lib/reports/report";
+import { buildSheets, expenseTotal, profitName, type Cell, type Column } from "@/lib/reports/report";
 import { createClient } from "@/lib/supabase/server";
+import { TONE, type Tone } from "@/lib/tones";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -22,13 +29,32 @@ const dayLabel = (day: string) => new Date(day).toLocaleDateString("en-IN", { da
 const hourLabel = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
 
 /** One headline figure, with how it compares with the period before. */
-function Figure({ label, value, now, before, good = "up" }: { label: string; value: string; now: number; before: number; good?: "up" | "down" }) {
+function Figure({
+  label,
+  value,
+  now,
+  before,
+  tone,
+  art,
+  good = "up",
+}: {
+  label: string;
+  value: string;
+  now: number;
+  before: number;
+  tone: Tone;
+  art: Art;
+  good?: "up" | "down";
+}) {
   const change = growth(now, before);
   const better = change !== null && change !== 0 && (change > 0) === (good === "up");
   return (
-    <Card data-figure={label}>
+    <Card data-figure={label} className={cn(TONE[tone], "tone-wash border-t-4 border-tone")}>
       <CardContent className="@container">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
+          {label}
+          <ArtIcon art={art} size={36} className="-mt-1 -mr-1" />
+        </p>
         {/* A long amount is written smaller, so it stays on one line in a narrow card. */}
         <p className="font-heading font-extrabold whitespace-nowrap" style={{ fontSize: `min(1.875rem, ${Math.floor(122 / value.length)}cqi)` }}>
           {value}
@@ -41,19 +67,47 @@ function Figure({ label, value, now, before, good = "up" }: { label: string; val
   );
 }
 
+/** Which orders the report is about. Each one is a link that turns it on or off. */
+function ChannelTabs({ period, chosen }: { period: string; chosen: Channel[] }) {
+  const tab = (key: string, label: string, on: boolean, channels: Channel[]) => (
+    <Link
+      key={key}
+      href={`/admin/reports?period=${period}${channelQuery(channels)}`}
+      aria-current={on ? "true" : undefined}
+      className={cn(
+        "flex min-h-11 items-center justify-center gap-1 rounded-full border bg-card px-4 text-sm font-semibold hover:bg-muted",
+        on && "border-primary bg-primary text-primary-foreground hover:bg-primary",
+      )}
+    >
+      {on ? <Check aria-hidden="true" className="size-4" /> : null}
+      {label}
+    </Link>
+  );
+  return (
+    <nav aria-label="Order channels" className="flex flex-wrap gap-2">
+      {tab("all", "All orders", chosen.length === 0, [])}
+      {CHANNELS.map((channel) => tab(channel, CHANNEL_LABELS[channel], chosen.includes(channel), toggleChannel(chosen, channel)))}
+    </nav>
+  );
+}
+
 export default async function ReportsPage({ searchParams }: PageProps<"/admin/reports">) {
   await requirePermission("viewReports");
-  const period = periodFor((await searchParams).period);
-  const { current, previous } = await loadReport(await createClient(), period.days);
+  const query = await searchParams;
+  const period = periodFor(query.period);
+  const channels = channelsFrom(query.channels);
+  const { current, previous } = await loadReport(await createClient(), period.days, channels);
   const sheets = buildSheets(current);
-  const file = (format: string) => `/admin/reports/export?period=${period.key}&format=${format}`;
+  const file = (format: string) => `/admin/reports/export?period=${period.key}${channelQuery(channels)}&format=${format}`;
+  const fromApps = (report: typeof current) => report.sales.app_gst_paise + report.sales.app_fees_paise > 0;
+  const unknown = current.channels.filter((row) => row.unknown > 0);
   const average = (report: typeof current) => (report.sales.orders ? Math.round(report.sales.total_paise / report.sales.orders) : 0);
 
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Reports</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PeriodTabs path="/admin/reports" current={period.key} />
+        <PeriodTabs path="/admin/reports" current={period.key} keep={channelQuery(channels)} />
         <div className="flex gap-2">
           {/* Plain links: the browser saves the file. */}
           <a href={file("xlsx")} download className={buttonVariants()}>
@@ -64,42 +118,76 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           </a>
         </div>
       </div>
+      <ChannelTabs period={period.key} chosen={channels} />
       <p className="text-sm text-muted-foreground">
         Sales count when payment is recorded. This is {period.words}, compared with the same stretch just before.
+        {current.filtered
+          ? ` Only ${channels.map((channel) => CHANNEL_LABELS[channel]).join(", ")} orders. Expenses, purchases, bookings and attendance are for the whole restaurant, so they are left out.`
+          : ""}
       </p>
+      {unknown.length ? (
+        <p className="rounded-lg bg-accent/30 p-2 text-sm font-semibold">
+          {unknown.map((row) => `${row.unknown} ${CHANNEL_LABELS[row.channel]}`).join(", ")} order(s) were saved without rates, so
+          nothing is taken off them here. Set the rates in Settings for new orders.
+        </p>
+      ) : null}
 
       <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure label="Sales" value={formatPaise(current.sales.total_paise)} now={current.sales.total_paise} before={previous.sales.total_paise} />
-        <Figure label="Paid orders" value={String(current.sales.orders)} now={current.sales.orders} before={previous.sales.orders} />
-        <Figure label="Average bill" value={formatPaise(average(current))} now={average(current)} before={average(previous)} />
-        <Figure label="Expenses" value={formatPaise(expenseTotal(current))} now={expenseTotal(current)} before={expenseTotal(previous)} good="down" />
-        {current.profit && previous.profit ? (
-          <Figure label="Profit" value={formatPaise(current.profit.profit_paise)} now={current.profit.profit_paise} before={previous.profit.profit_paise} />
+        <Figure tone="good" art="coin" label="Sales" value={formatPaise(current.sales.total_paise)} now={current.sales.total_paise} before={previous.sales.total_paise} />
+        <Figure tone="blue" art="receipt" label="Paid orders" value={String(current.sales.orders)} now={current.sales.orders} before={previous.sales.orders} />
+        <Figure tone="violet" art="abacus" label="Average bill" value={formatPaise(average(current))} now={average(current)} before={average(previous)} />
+        {fromApps(current) || fromApps(previous) || channels.some(isApp) ? (
+          <Figure tone="good" art="scooter" label="After delivery apps" value={formatPaise(current.sales.received_paise)} now={current.sales.received_paise} before={previous.sales.received_paise} />
         ) : null}
-        <Figure label="Customers" value={String(current.customers.total)} now={current.customers.total} before={previous.customers.total} />
-        <Figure label="Cancelled orders" value={String(current.cancelled.orders)} now={current.cancelled.orders} before={previous.cancelled.orders} good="down" />
-        <Figure label="Booking no-shows" value={String(current.bookings.no_show)} now={current.bookings.no_show} before={previous.bookings.no_show} good="down" />
+        {current.filtered ? null : (
+          <Figure tone="orange" art="moneyWings" label="Expenses" value={formatPaise(expenseTotal(current))} now={expenseTotal(current)} before={expenseTotal(previous)} good="down" />
+        )}
+        {current.profit && previous.profit ? (
+          <Figure tone="aqua" art="chartUp" label={profitName(current)} value={formatPaise(current.profit.profit_paise)} now={current.profit.profit_paise} before={previous.profit.profit_paise} />
+        ) : null}
+        <Figure tone="magenta" art="people" label="Customers" value={String(current.customers.total)} now={current.customers.total} before={previous.customers.total} />
+        <Figure tone="critical" art="cross" label="Cancelled orders" value={String(current.cancelled.orders)} now={current.cancelled.orders} before={previous.cancelled.orders} good="down" />
+        {current.filtered ? null : (
+          <Figure tone="warning" art="chair" label="Booking no-shows" value={String(current.bookings.no_show)} now={current.bookings.no_show} before={previous.bookings.no_show} good="down" />
+        )}
       </section>
 
       {current.profit ? (
         <p className="text-sm text-muted-foreground">
-          Profit is sales, less GST, ingredients used, wasted stock and expenses.
+          {profitName(current)} is sales, less GST, delivery app fees, ingredients used, wasted stock
+          {current.filtered ? " and refunds." : ", expenses and refunds."}
           {current.profit.cost_missing ? " Some ingredients used were never entered as bought, so their cost is not counted." : ""}
         </p>
       ) : null}
 
       <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2">
+        {current.channels.length > 1 ? (
+          <Card className="lg:col-span-2">
+            <CardContent className="min-w-0">
+              <h2 className="font-heading font-extrabold">Sales by channel</h2>
+              <SalesChart
+                color="var(--hue-aqua)"
+                label="Chart of sales by channel"
+                data={current.channels.map((row) => ({ name: CHANNEL_LABELS[row.channel], paise: row.total_paise }))}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
         <Card>
           <CardContent className="min-w-0">
             <h2 className="font-heading font-extrabold">Sales by day</h2>
-            <SalesChart label="Chart of sales by day" data={current.by_day.map((row) => ({ name: dayLabel(row.day), paise: row.total_paise }))} />
+            {current.by_day.some((row) => row.total_paise > 0) ? (
+              <SalesChart color="var(--hue-blue)" label="Chart of sales by day" data={current.by_day.map((row) => ({ name: dayLabel(row.day), paise: row.total_paise }))} />
+            ) : (
+              <p className="py-10 text-center text-muted-foreground">No sales in this period.</p>
+            )}
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-w-0">
             <h2 className="font-heading font-extrabold">Sales by hour</h2>
             {current.by_hour.length ? (
-              <SalesChart label="Chart of sales by hour" data={current.by_hour.map((row) => ({ name: hourLabel(row.hour), paise: row.total_paise }))} />
+              <SalesChart color="var(--hue-violet)" label="Chart of sales by hour" data={current.by_hour.map((row) => ({ name: hourLabel(row.hour), paise: row.total_paise }))} />
             ) : (
               <p className="py-10 text-center text-muted-foreground">No sales in this period.</p>
             )}
@@ -108,7 +196,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       </section>
 
       {sheets.map((sheet) => (
-        <details key={sheet.name} className="rounded-xl border" open={sheet.name === "Summary" || sheet.name === "Dishes"}>
+        <details key={sheet.name} className="rounded-xl border" open={["Summary", "Sales by channel", "Delivery apps", "Dishes"].includes(sheet.name)}>
           <summary className="min-h-11 cursor-pointer p-3 font-heading font-extrabold">{sheet.name}</summary>
           {sheet.rows.length === 0 ? (
             <p className="px-3 pb-3 text-muted-foreground">Nothing in this period.</p>

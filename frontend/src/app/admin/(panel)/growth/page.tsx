@@ -6,26 +6,77 @@ import { GROWTH_LINKS, SubNav } from "@/components/admin/sub-nav";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
+import { discountFrom } from "@/lib/discount";
 import { formatPaise, paiseToInput } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
-import { addCoupon, saveLoyalty, setCouponActive } from "./actions";
+import { addCoupon, saveDiscount, saveLoyalty, setCouponActive } from "./actions";
 
-export const metadata: Metadata = { title: "Growth" };
+export const metadata: Metadata = { title: "Discounts" };
 
 export default async function GrowthPage() {
   await requirePermission("manageGrowth");
   const supabase = await createClient();
-  const [coupons, loyalty] = await Promise.all([
+  const [coupons, loyalty, saved] = await Promise.all([
     supabase.from("coupons").select("*").order("is_active", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("settings").select("value").eq("key", "loyalty").maybeSingle(),
+    supabase.from("settings").select("value").eq("key", "discount").maybeSingle(),
   ]);
-  if (coupons.error) throw new Error("Coupons could not be read.");
+  if (coupons.error || saved.error) throw new Error("Coupons could not be read.");
+  const discount = discountFrom(saved.data?.value);
+  const amount = (paise: number) => (paise ? paiseToInput(paise) : "");
   const points = (loyalty.data?.value ?? {}) as { enabled?: boolean; points_per_100?: number; paise_per_point?: number; min_points?: number };
 
   return (
     <>
-      <h1 className="font-heading text-2xl font-extrabold">Coupons and points</h1>
+      <h1 className="font-heading text-2xl font-extrabold">Discount, coupons and points</h1>
       <SubNav label="Growth" links={GROWTH_LINKS} current="/admin/growth" />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            Discount {discount.enabled ? <Badge>On</Badge> : <Badge variant="outline">Off</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ActionForm action={saveDiscount} aria-label="Discount" className="grid gap-3 sm:grid-cols-3">
+            {/* Keyed here, not on the form, so the "saved" message stays. */}
+            <div key={JSON.stringify(discount)} className="contents">
+              <div className="sm:col-span-3">
+                <CheckboxField label="Discount is on" name="enabled" defaultChecked={discount.enabled} />
+              </div>
+              <TextField label="Percent off food" name="percent" type="number" min={0} max={90} defaultValue={discount.percent} />
+              <TextField
+                label="Most taken off in ₹"
+                name="maxOff"
+                inputMode="decimal"
+                maxLength={9}
+                defaultValue={amount(discount.maxPaise)}
+                hint="The discount cap. Empty means no limit."
+              />
+              <TextField
+                label="Only on bills of at least ₹"
+                name="minOrder"
+                inputMode="decimal"
+                maxLength={9}
+                defaultValue={amount(discount.minPaise)}
+                hint="Empty means every bill."
+              />
+            </div>
+            <p className="text-sm text-muted-foreground sm:col-span-3">
+              While it is on, the home page and the menu show it, and it comes off website, WhatsApp and counter bills by itself. It is not taken off
+              Swiggy or Zomato orders, or off the delivery charge.
+            </p>
+            <FormMessage className="sm:col-span-3" />
+            <SubmitButton className="justify-self-start">Save discount</SubmitButton>
+          </ActionForm>
+        </CardContent>
+      </Card>
+
+      <h2 className="font-heading text-xl font-extrabold">Coupon codes</h2>
+      <p className="text-sm text-muted-foreground">
+        Customers type the code at checkout, and staff can type it at the counter. A bill gets one discount: the code or the discount above,
+        whichever saves more. The code box is shown only while a code can be used.
+      </p>
 
       <section aria-label="Coupons" className="flex flex-col gap-2">
         {coupons.data.length === 0 ? <p className="text-muted-foreground">No coupons yet.</p> : null}

@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import { ROLES } from "@/lib/auth/roles";
 import { EXPENSE_CATEGORIES, parseQuantity } from "@/lib/inventory";
+import { isPinCode } from "@/lib/delivery";
 import { rupeesToPaise } from "@/lib/money";
+import { isApp } from "@/lib/orders/status";
 import { normalisePhone } from "@/lib/phone";
 import { PLATE_KINDS } from "@/lib/plate-art";
 
@@ -45,8 +47,19 @@ const checkbox = z
 
 export const idSchema = z.uuid("This entry is not valid. Refresh the page and try again.");
 
+/** Staff sign in with whichever they remember: their email or their mobile number. */
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter your email address.")),
+  login: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .transform((value, ctx) => {
+      if (z.email().safeParse(value).success) return { email: value, phone: null };
+      const phone = normalisePhone(value);
+      if (phone) return { email: null, phone };
+      ctx.addIssue({ code: "custom", message: "Enter your Gmail or 10-digit mobile number." });
+      return z.NEVER;
+    }),
   password: z.string().min(1, "Enter your password.").max(72),
 });
 
@@ -119,24 +132,26 @@ const password = z
   .min(10, "Use at least 10 characters.")
   .max(72, "Use at most 72 characters.");
 
-export const newStaffSchema = z.object({
-  fullName: requiredText("Name", 80),
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")),
-  role: z.enum(ROLES, { error: "Choose a role." }),
-  password,
-});
+const emailAddress = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
 
-export const staffUpdateSchema = z.object({
-  fullName: requiredText("Name", 80),
-  role: z.enum(ROLES, { error: "Choose a role." }),
-  isActive: checkbox,
-});
+/** New logins, and changed ones, must be Gmail. Older ones keep working. */
+export const isGmail = (email: string) => email.endsWith("@gmail.com");
+export const GMAIL_ONLY = "Use a Gmail address, ending in @gmail.com.";
 
 export const passwordSchema = z.object({ password });
 
 /** An empty box means "none"; anything else must be a real number. */
 const optionalMobile = z.string().transform((value, ctx) => {
   if (!value.trim()) return null;
+  const phone = normalisePhone(value);
+  if (!phone) {
+    ctx.addIssue({ code: "custom", message: "Enter a 10-digit mobile number." });
+    return z.NEVER;
+  }
+  return phone;
+});
+
+const mobile = z.string().transform((value, ctx) => {
   const phone = normalisePhone(value);
   if (!phone) {
     ctx.addIssue({ code: "custom", message: "Enter a 10-digit mobile number." });
@@ -162,13 +177,9 @@ export const websiteDetailsSchema = z
       .refine((value) => value === null || z.email().safeParse(value).success, "Enter a valid email address."),
     seatingNote: optionalText("Seating note", 200),
     whatsapp: optionalMobile,
-    pincodes: z
-      .string()
-      .transform((value) => [...new Set(value.split(/[\s,]+/).filter(Boolean))])
-      .pipe(z.array(z.string().regex(/^[1-9]\d{5}$/, "Each PIN code has 6 digits.")).max(50, "At most 50 PIN codes.")),
-    deliveryCharge: z.string().transform((value) => value.trim() || "0").pipe(price({ allowZero: true })),
     open: time,
     close: time,
+    enforceHours: checkbox,
     bookingMinutes: z.coerce
       .number({ error: "Enter a number." })
       .int("Enter a whole number of minutes.")
@@ -180,20 +191,32 @@ export const websiteDetailsSchema = z
     message: "Give both times, or neither.",
   });
 
+export const newStaffSchema = z.object({
+  fullName: requiredText("Name", 80),
+  email: emailAddress.refine(isGmail, GMAIL_ONLY),
+  phone: mobile,
+  role: z.enum(ROLES, { error: "Choose a role." }),
+  password,
+});
+
+export const staffDetailsSchema = z.object({
+  fullName: requiredText("Name", 80),
+  // Not held to Gmail here: saving an older login must not force a new address.
+  email: emailAddress,
+  phone: optionalMobile,
+});
+
+/** Read only for someone else's row: your own role and access are not yours to change. */
+export const staffAccessSchema = z.object({
+  role: z.enum(ROLES, { error: "Choose a role." }),
+  isActive: checkbox,
+});
+
 export const offerSchema = z.object({
   title: requiredText("Title", 80),
   body: z.string().trim().max(300, "Details can have at most 300 characters."),
   sortOrder,
   isActive: checkbox,
-});
-
-const mobile = z.string().transform((value, ctx) => {
-  const phone = normalisePhone(value);
-  if (!phone) {
-    ctx.addIssue({ code: "custom", message: "Enter a 10-digit mobile number." });
-    return z.NEVER;
-  }
-  return phone;
 });
 
 const orderLines = z
@@ -213,22 +236,57 @@ const orderLines = z
   .max(40, "That is too many different dishes for one order.");
 
 /** Anything else the browser sends, such as a price, is dropped. */
-export const webOrderSchema = z.object({
-  key: z.uuid(),
-  type: z.enum(["dine_in", "takeaway", "delivery"]),
-  tableId: z.uuid().nullable(),
-  name: requiredText("Name", 60),
-  phone: mobile,
-  note: z.string().trim().max(200, "The note can have at most 200 characters."),
-  marketing: z.boolean(),
-  coupon: z.string().trim().toUpperCase().max(20, "That code is too long.").default(""),
-  lines: orderLines,
-});
+export const webOrderSchema = z
+  .object({
+    key: z.uuid(),
+    type: z.enum(["dine_in", "takeaway", "delivery"]),
+    tableId: z.uuid().nullable(),
+    name: requiredText("Name", 60),
+    phone: mobile,
+    note: z.string().trim().max(200, "The note can have at most 200 characters."),
+    marketing: z.boolean(),
+    coupon: z.string().trim().toUpperCase().max(20, "That code is too long.").default(""),
+    payment: z.enum(["shop", "upi"]).default("shop"),
+    /** Ordered with the WhatsApp button. */
+    whatsapp: z.boolean().default(false),
+    address: z.string().trim().max(300, "The address can have at most 300 characters.").default(""),
+    /** Either the PIN code or the location shows we deliver there. */
+    pincode: z.string().trim().max(10).default(""),
+    /** Where the customer is, from their phone: needed for directions. */
+    lat: z.number().min(-90).max(90).nullable().default(null),
+    lng: z.number().min(-180).max(180).nullable().default(null),
+    lines: orderLines,
+  })
+  .superRefine((order, ctx) => {
+    if (order.type !== "delivery") return;
+    if (order.address.length < 5) ctx.addIssue({ code: "custom", path: ["address"], message: "Enter your full address." });
+    if (order.pincode && !isPinCode(order.pincode)) {
+      ctx.addIssue({ code: "custom", path: ["pincode"], message: "Enter the 6-digit PIN code." });
+    }
+    if (order.lat === null || order.lng === null) {
+      ctx.addIssue({ code: "custom", path: ["location"], message: "Press “Share my location” so we can deliver to you." });
+    }
+  });
 
 export const posOrderSchema = z
   .object({
     key: z.uuid(),
-    kind: z.enum(["walk_in", "phone", "table"]),
+    kind: z.enum(["walk_in", "phone", "table", "swiggy", "zomato", "toing"]),
+    /** The order's number in the delivery app. */
+    appRef: z.string().trim().max(40, "The order number can have at most 40 characters.").default(""),
+    /** The order value the app shows: what its customer paid. */
+    appTotal: z
+      .string()
+      .default("")
+      .transform((value, ctx) => {
+        if (!value.trim()) return null;
+        const paise = rupeesToPaise(value);
+        if (!paise || paise > 10_000_000) {
+          ctx.addIssue({ code: "custom", message: "Enter the order value in rupees, such as 325.25." });
+          return z.NEVER;
+        }
+        return paise;
+      }),
     tableId: z.uuid().nullable(),
     name: z.string().trim().max(60, "Name can have at most 60 characters."),
     phone: optionalMobile,
@@ -246,6 +304,14 @@ export const posOrderSchema = z
   .refine((order) => order.kind !== "table" || order.tableId, {
     path: ["tableId"],
     message: "Choose the table.",
+  })
+  .refine((order) => !isApp(order.kind) || order.appRef, {
+    path: ["appRef"],
+    message: "Enter the order number from the app.",
+  })
+  .refine((order) => !isApp(order.kind) || order.appTotal !== null, {
+    path: ["appTotal"],
+    message: "Enter the order value shown in the app.",
   });
 
 export const tableSchema = z.object({
@@ -259,6 +325,22 @@ export const tableSchema = z.object({
 export const riderSchema = z.object({
   riderName: requiredText("Rider name", 60),
   riderPhone: mobile,
+});
+
+/** A rider with a login, or an empty choice: whoever picks it up. */
+export const riderLoginSchema = z.object({
+  riderId: z.union([z.literal(""), idSchema]),
+});
+
+export const riderMoveSchema = z.object({
+  id: idSchema,
+  to: z.enum(["out_for_delivery", "completed"]),
+});
+
+/** The kitchen's two buttons: five minutes less or more. */
+export const cookTimeSchema = z.object({
+  id: idSchema,
+  by: z.enum(["-5", "5"]).transform(Number),
 });
 
 export const orderMoveSchema = z.object({
@@ -420,3 +502,160 @@ export const feedbackSchema = z.object({
 
 export const phoneCodeSchema = z.object({ phone: mobile, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6 digits.") });
 export const mobileSchema = mobile;
+
+// ---------------------------------------------------------------- payments and settings
+
+export const utrSchema = z.object({
+  token: z.uuid(),
+  utr: z.string().transform((value) => value.replace(/\s/g, "")).pipe(z.string().regex(/^\d{12}$/, "The UTR number has 12 digits.")),
+});
+
+const payMethod = z.enum(["cash", "upi"], { error: "Choose cash or UPI." });
+const optionalUtr = z
+  .string()
+  .default("")
+  .transform((value) => value.replace(/\s/g, ""))
+  .refine((value) => value === "" || /^\d{12}$/.test(value), "The UTR number has 12 digits.");
+
+export const partPaymentSchema = z.object({
+  id: idSchema,
+  method: payMethod,
+  amount: price({ allowZero: false }),
+  utr: optionalUtr,
+});
+
+export const refundSchema = z.object({
+  id: idSchema,
+  key: z.uuid(),
+  method: payMethod,
+  amount: price({ allowZero: false }),
+  reference: z.string().trim().max(60, "The reference can have at most 60 characters."),
+  reason: requiredText("Reason", 200),
+});
+
+export const closingSchema = z.object({
+  day,
+  counted: price({ allowZero: true }),
+  note: z.string().trim().max(200, "The note can have at most 200 characters."),
+});
+
+export const upiSettingsSchema = z
+  .object({
+    vpa: z
+      .string()
+      .trim()
+      .max(80)
+      .refine((value) => value === "" || /^[\w.-]{2,}@[A-Za-z][A-Za-z0-9.-]*$/.test(value), "A UPI ID looks like name@bank."),
+    payee: z.string().trim().max(60, "The name can have at most 60 characters."),
+  })
+  .refine((value) => Boolean(value.vpa) === Boolean(value.payee), {
+    path: ["payee"],
+    message: "Give both the UPI ID and the account name, or neither.",
+  });
+
+export const billSettingsSchema = z.object({
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((value) => value === "" || /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(value), "A GSTIN has 15 letters and digits."),
+  fssai: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{14}$/.test(value), "An FSSAI number has 14 digits."),
+  gstRate: z.coerce.number({ error: "Enter a number." }).min(0, "0 or more.").max(28, "At most 28."),
+  gstIncluded: checkbox,
+  printerWidth: z.enum(["58", "80"], { error: "Choose the paper width." }),
+});
+
+/** "26" or "17.5" percent, kept in hundredths of a percent. */
+const percent = (label: string) =>
+  z.string().transform((value, ctx) => {
+    const text = value.trim();
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(text) || Number(text) > 100) {
+      ctx.addIssue({ code: "custom", message: `${label}: enter a percent from 0 to 100, such as 26 or 2.5.` });
+      return z.NEVER;
+    }
+    return Math.round(Number(text) * 100);
+  });
+
+/** One app's share. Without a commission its rates are not known. */
+const appRate = (app: string) =>
+  z
+    .object({ commission: z.string().trim(), on: z.enum(["item", "order"]), paymentFee: z.string().trim() })
+    .transform((row, ctx) => {
+      if (!row.commission) return null;
+      const commission = percent(`${app} commission`).safeParse(row.commission);
+      const fee = percent(`${app} payment fee`).safeParse(row.paymentFee || "0");
+      for (const result of [commission, fee]) {
+        if (!result.success) ctx.addIssue({ code: "custom", message: result.error.issues[0].message });
+      }
+      return commission.success && fee.success ? { commission: commission.data, on: row.on, payment_fee: fee.data } : z.NEVER;
+    });
+
+export const appRatesSchema = z.object({
+  gst: percent("GST on food"),
+  feeTax: percent("GST on fees"),
+  tds: percent("TDS"),
+  swiggy: appRate("Swiggy"),
+  zomato: appRate("Zomato"),
+  toing: appRate("Toing"),
+});
+
+export const deliverySettingsSchema = z
+  .object({
+    /** The restaurant on the map: two numbers, as Google Maps copies them. */
+    location: z.string().transform((value, ctx) => {
+      if (!value.trim()) return null;
+      const match = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(value);
+      const [lat, lng] = [Number(match?.[1]), Number(match?.[2])];
+      if (!match || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        ctx.addIssue({ code: "custom", message: "Enter the two numbers from Google Maps, such as 19.1439, 72.9928." });
+        return z.NEVER;
+      }
+      return { lat, lng };
+    }),
+    pincodes: z
+      .string()
+      .transform((value) => [...new Set(value.split(/[\s,]+/).filter(Boolean))])
+      .pipe(z.array(z.string().refine(isPinCode, "Each PIN code has 6 digits.")).max(50, "At most 50 PIN codes.")),
+    radius: z.string().transform((value, ctx) => {
+      const km = Number(value.trim());
+      if (!(km >= 0.5 && km <= 20)) {
+        ctx.addIssue({ code: "custom", message: "Enter a distance from 0.5 to 20 km." });
+        return z.NEVER;
+      }
+      return km;
+    }),
+    charge: z.string().transform((value) => value.trim() || "0").pipe(price({ allowZero: true })),
+    minOrder: z.string().transform((value) => value.trim() || "0").pipe(price({ allowZero: true })),
+    website: checkbox,
+    whatsapp: checkbox,
+    cash: checkbox,
+  })
+  .refine((value) => (!value.location && value.pincodes.length === 0) || value.website || value.whatsapp, {
+    path: ["website"],
+    message: "Choose at least one way to order, or clear the location and PIN codes to turn delivery off.",
+  });
+
+export const discountSchema = z
+  .object({
+    enabled: checkbox,
+    percent: z.coerce.number({ error: "Enter a number." }).int("Use a whole number.").min(0, "0 or more.").max(90, "At most 90."),
+    maxOff: z.string().transform((value) => value.trim() || "0").pipe(price({ allowZero: true })),
+    minOrder: z.string().transform((value) => value.trim() || "0").pipe(price({ allowZero: true })),
+  })
+  .refine((value) => !value.enabled || value.percent > 0, { path: ["percent"], message: "Enter a percentage to switch it on." });
+
+export const alertSettingsSchema = z.object({
+  enabled: checkbox,
+  numbers: z.string().transform((value, ctx) => {
+    const parts = value.split(/[,\n]+/).map((part) => part.trim()).filter(Boolean);
+    const numbers = parts.map((part) => normalisePhone(part));
+    if (numbers.some((number) => !number) || numbers.length > 5) {
+      ctx.addIssue({ code: "custom", message: "Enter up to 5 mobile numbers, separated by commas." });
+      return z.NEVER;
+    }
+    return numbers as string[];
+  }),
+});

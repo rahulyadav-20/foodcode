@@ -5,7 +5,14 @@ import { sniffImage } from "@/lib/images";
 import { formatPaise, paiseToInput, rupeesToPaise } from "@/lib/money";
 import { parsePlateArt } from "@/lib/plate-art";
 import { slugify, uniqueSlug } from "@/lib/slug";
-import { dishSchema, feastSchema, newStaffSchema, optionSchema } from "@/lib/validation";
+import {
+  dishSchema,
+  feastSchema,
+  loginSchema,
+  newStaffSchema,
+  optionSchema,
+  staffDetailsSchema,
+} from "@/lib/validation";
 
 describe("money", () => {
   it("turns rupees into whole paise without rounding errors", () => {
@@ -53,6 +60,15 @@ describe("roles", () => {
       expect(can("store_keeper", permission), permission).toBe(false);
     }
     expect(homePathFor("store_keeper")).toBe("/admin/inventory");
+  });
+
+  it("keeps a delivery rider on the deliveries screen", () => {
+    expect(can("rider", "viewDeliveries")).toBe(true);
+    for (const permission of ["viewOverview", "viewKitchen", "manageOrders", "manageInventory", "viewReports"] as const) {
+      expect(can("rider", permission), permission).toBe(false);
+    }
+    expect(can("cashier", "viewDeliveries")).toBe(false);
+    expect(homePathFor("rider")).toBe("/admin/deliveries");
   });
 
   it("keeps the kitchen on the kitchen screen", () => {
@@ -124,9 +140,30 @@ describe("form validation", () => {
     expect(feastSchema.safeParse({ ...feast, items: [] }).success).toBe(false);
   });
 
-  it("needs a long enough staff password", () => {
-    const staff = { fullName: "A", email: "A@B.co", role: "cashier", password: "short" };
-    expect(newStaffSchema.safeParse(staff).success).toBe(false);
-    expect(newStaffSchema.parse({ ...staff, password: "long enough 1" }).email).toBe("a@b.co");
+  it("needs a long enough staff password, a Gmail and a mobile number", () => {
+    const staff = {
+      fullName: "A",
+      email: "A@Gmail.com",
+      phone: "098765 43210",
+      role: "cashier",
+      password: "long enough 1",
+    };
+    expect(newStaffSchema.parse(staff)).toMatchObject({ email: "a@gmail.com", phone: "+919876543210" });
+    expect(newStaffSchema.safeParse({ ...staff, password: "short" }).success).toBe(false);
+    for (const email of ["a@b.co", "a@gmail.com.evil.co", "a@notgmail.com"]) {
+      expect(newStaffSchema.safeParse({ ...staff, email }).success, email).toBe(false);
+    }
+    expect(newStaffSchema.safeParse({ ...staff, phone: "" }).success).toBe(false);
+    // An older login can be saved without a number and without changing address.
+    const update = { fullName: "A", email: "a@b.co", phone: "" };
+    expect(staffDetailsSchema.parse(update)).toEqual({ ...update, phone: null });
+  });
+
+  it("takes an email or a mobile number to sign in", () => {
+    const login = (value: string) => loginSchema.safeParse({ login: value, password: "x" }).data?.login;
+    expect(login(" A@Gmail.com ")).toEqual({ email: "a@gmail.com", phone: null });
+    expect(login("+91 98765-43210")).toEqual({ email: null, phone: "+919876543210" });
+    expect(login("rahul")).toBeUndefined();
+    expect(login("12345")).toBeUndefined();
   });
 });

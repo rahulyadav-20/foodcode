@@ -1,4 +1,4 @@
-export const ROLES = ["owner", "manager", "cashier", "kitchen", "store_keeper"] as const;
+export const ROLES = ["owner", "manager", "cashier", "kitchen", "store_keeper", "rider"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -7,15 +7,18 @@ export const ROLE_LABELS: Record<Role, string> = {
   cashier: "Cashier",
   kitchen: "Kitchen",
   store_keeper: "Store keeper",
+  rider: "Delivery rider",
 };
 
 /**
  * Who may do what. The manager gets everything except staff accounts and profit;
- * the store keeper gets inventory only. Everyone records their own attendance.
+ * the store keeper gets inventory only, and a delivery rider their deliveries.
+ * Everyone records their own attendance.
  */
 const PERMISSIONS = {
   viewOverview: ["owner", "manager", "cashier"],
   viewKitchen: ["owner", "manager", "kitchen"],
+  viewDeliveries: ["owner", "manager", "rider"],
   manageMenu: ["owner", "manager"],
   manageStaff: ["owner"],
   manageWebsite: ["owner", "manager"],
@@ -37,5 +40,6 @@ export function can(role: Role, permission: Permission): boolean {
 
 export function homePathFor(role: Role): string {
   if (role === "kitchen") return "/admin/kitchen";
+  if (role === "rider") return "/admin/deliveries";
   return role === "store_keeper" ? "/admin/inventory" : "/admin";
 }

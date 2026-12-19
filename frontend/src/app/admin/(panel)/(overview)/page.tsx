@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ShopSwitches } from "@/components/admin/shop-switches";
+import { StatTile } from "@/components/admin/tone";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { can, homePathFor } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/money";
 import { startOfDayIST } from "@/lib/orders/time";
+import { loadReport } from "@/lib/reports/load";
+import { growth } from "@/lib/reports/periods";
 import { BUSINESS_DETAILS } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,9 +30,13 @@ function describe(action: string, details: unknown): string {
   if (action === "staff_created") return `created a staff account for ${d.name}`;
   if (action === "staff_updated") return `updated the staff account of ${d.name}`;
   if (action === "setting_changed") return "changed a setting";
+  if (action === "day_closed" || action === "day_reclosed") {
+    return `closed ${d.day}${action === "day_reclosed" ? " again" : ""}: counted ${formatPaise(Number(d.counted_paise))} of ${formatPaise(Number(d.expected_paise))}`;
+  }
   const order = `order #${d.order_no}`;
   if (action === "discount_given") return `gave ${formatPaise(Number(d.discount_paise))} off ${order}`;
   if (action === "payment_received") return `recorded ${formatPaise(Number(d.total_paise))} for ${order}`;
+  if (action === "refund_recorded") return `refunded ${formatPaise(Number(d.amount_paise))} for ${order}: ${d.reason}`;
   if (action === "order_rejected") return `rejected ${order}: ${d.reason}`;
   if (action === "order_cancelled") return `cancelled ${order}: ${d.reason}`;
   if (action === "booking_cancelled") {
@@ -55,9 +63,9 @@ export default async function OverviewPage() {
   const isOwner = staff.role === "owner";
   const day = startOfDayIST();
   const nextDay = new Date(Date.parse(day) + 86_400_000).toISOString();
-  const [dishes, feasts, settings, activity, orders, bookings, stock] = await Promise.all([
-    supabase.from("menu_items").select("id, name, is_sold_out, is_active").order("name"),
-    supabase.from("feasts").select("id, name, is_sold_out, is_active").order("name"),
+  const [dishes, feasts, settings, activity, orders, bookings, stock, sales] = await Promise.all([
+    supabase.from("menu_items").select("id, name, is_sold_out").order("name"),
+    supabase.from("feasts").select("id, name, is_sold_out").order("name"),
     isOwner ? supabase.from("settings").select("key, value") : null,
     isOwner
       ? supabase
@@ -68,7 +76,7 @@ export default async function OverviewPage() {
       : null,
     supabase
       .from("orders")
-      .select("status")
+      .select("status, payment_method, payment_status")
       .or(`status.in.(payment_pending,waiting,accepted,preparing,ready,out_for_delivery),updated_at.gte.${day}`),
     supabase
       .from("reservations")
@@ -78,20 +86,29 @@ export default async function OverviewPage() {
     can(staff.role, "manageInventory")
       ? supabase.from("ingredient_stock").select("name, stock, low_stock").eq("is_active", true).order("name")
       : null,
+    can(staff.role, "viewReports") ? loadReport(supabase, 1) : null,
   ]);
   const low = stock?.data?.filter((row) => Number(row.stock) <= Number(row.low_stock)) ?? [];
   if (dishes.error || feasts.error) throw new Error("The menu could not be read.");
   if (orders.error || bookings.error) throw new Error("The orders and bookings could not be read.");
   const bookingCounts = [
-    { label: "Bookings today", value: bookings.data.filter((booking) => booking.starts_at < nextDay).length },
-    { label: "Bookings to confirm", value: bookings.data.filter((booking) => booking.status === "pending").length },
+    { label: "Bookings today", tone: "blue" as const, art: "calendar" as const, value: bookings.data.filter((booking) => booking.starts_at < nextDay).length },
+    { label: "Bookings to confirm", tone: "warning" as const, art: "hourglass" as const, value: bookings.data.filter((booking) => booking.status === "pending").length },
   ];
   const statuses = orders.data.map((order) => order.status);
   const orderCounts = [
-    { label: "New orders", value: statuses.filter((s) => s === "waiting" || s === "payment_pending").length },
-    { label: "In progress", value: statuses.filter((s) => ["accepted", "preparing", "ready", "out_for_delivery"].includes(s)).length },
-    { label: "Completed today", value: statuses.filter((s) => s === "completed").length },
-    { label: "Rejected or cancelled today", value: statuses.filter((s) => s === "rejected" || s === "cancelled").length },
+    { label: "New orders", tone: "critical" as const, art: "bell" as const, value: statuses.filter((s) => s === "waiting" || s === "payment_pending").length },
+    {
+      label: "Payments to check",
+      tone: "warning" as const,
+      art: "mobile" as const,
+      value: orders.data.filter(
+        (order) => order.payment_method === "upi" && order.payment_status === "unpaid" && !["rejected", "cancelled"].includes(order.status),
+      ).length,
+    },
+    { label: "In progress", tone: "orange" as const, art: "pot" as const, value: statuses.filter((s) => ["accepted", "preparing", "ready", "out_for_delivery"].includes(s)).length },
+    { label: "Completed today", tone: "good" as const, art: "check" as const, value: statuses.filter((s) => s === "completed").length },
+    { label: "Rejected or cancelled today", tone: "quiet" as const, art: "cross" as const, value: statuses.filter((s) => s === "rejected" || s === "cancelled").length },
   ];
 
   const soldOut = [...dishes.data, ...feasts.data].filter((entry) => entry.is_sold_out);
@@ -100,16 +117,19 @@ export default async function OverviewPage() {
         ({ key }) => (settings.data.find((row) => row.key === key)?.value ?? null) === null,
       )
     : [];
-  const counts = [
-    { label: "Dishes", value: dishes.data.length },
-    { label: "Feasts", value: feasts.data.length },
-    { label: "Sold out now", value: soldOut.length },
-    { label: "Hidden dishes", value: dishes.data.filter((d) => !d.is_active).length },
-  ];
+  const change = sales ? growth(sales.current.sales.total_paise, sales.previous.sales.total_paise) : null;
+  const compared =
+    change === null
+      ? "nothing yesterday to compare with"
+      : change === 0
+        ? "the same as yesterday by this time"
+        : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}% on yesterday by this time`;
 
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Overview</h1>
+
+      <ShopSwitches canChange={can(staff.role, "manageWebsite")} />
 
       {low.length ? (
         <Alert variant="destructive">
@@ -127,54 +147,41 @@ export default async function OverviewPage() {
         <Alert variant="destructive">
           <AlertTitle>UPI payment is off</AlertTitle>
           <AlertDescription>
-            No business UPI ID has been added, so customers cannot be asked to pay by UPI.
+            No business UPI ID has been added, so customers cannot be asked to pay by UPI. The owner adds it under Settings.
           </AlertDescription>
         </Alert>
       ) : null}
 
-      <Link href="/admin/orders" aria-label="Open orders" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {orderCounts.map(({ label, value }) => (
-          <Card key={label}>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="font-heading text-3xl font-extrabold">{value}</p>
-            </CardContent>
-          </Card>
+      {sales ? (
+        <Link href="/admin/reports?period=1d">
+          <StatTile
+            tone="good"
+            art="coin"
+            figure="Today’s sales"
+            label="Today’s sales"
+            value={formatPaise(sales.current.sales.total_paise)}
+            note={`${sales.current.sales.orders} paid ${sales.current.sales.orders === 1 ? "order" : "orders"} · ${compared}`}
+            large
+          />
+        </Link>
+      ) : null}
+
+      <Link href="/admin/orders" aria-label="Open orders" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+        {orderCounts.map((count) => (
+          <StatTile key={count.label} {...count} lit={count.value > 0} />
         ))}
       </Link>
 
       <Link href="/admin/bookings" aria-label="Open bookings" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {bookingCounts.map(({ label, value }) => (
-          <Card key={label}>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="font-heading text-3xl font-extrabold">{value}</p>
-            </CardContent>
-          </Card>
+        {bookingCounts.map((count) => (
+          <StatTile key={count.label} {...count} lit={count.value > 0} />
         ))}
       </Link>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {counts.map(({ label, value }) => (
-          <Card key={label}>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="font-heading text-3xl font-extrabold">{value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
       {staff.role === "cashier" ? (
         <p className="text-muted-foreground">
-          Take orders under Orders and POS, and seat guests under Bookings. Day closing arrives in a later phase.
+          Take orders under Orders and POS, seat guests under Bookings, and count the drawer under Closing.
         </p>
-      ) : null}
-
-      {can(staff.role, "viewReports") ? (
-        <Link href="/admin/reports?period=1d" className="self-start font-semibold underline underline-offset-4">
-          Today’s sales and reports
-        </Link>
       ) : null}
 
       <Card>
@@ -206,8 +213,15 @@ export default async function OverviewPage() {
               ))}
             </ul>
             <p className="text-sm text-muted-foreground">
-              These are empty on purpose. Fill in the address, phone, email, WhatsApp number and delivery under Website. The
-              others are added with later phases.
+              These are empty on purpose. Fill in the address, phone, email and WhatsApp number under{" "}
+              <Link href="/admin/website" className="underline">
+                Website
+              </Link>
+              , and the rest under{" "}
+              <Link href="/admin/settings" className="underline">
+                Settings
+              </Link>
+              .
             </p>
           </CardContent>
         </Card>

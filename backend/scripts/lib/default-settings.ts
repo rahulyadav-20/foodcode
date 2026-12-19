@@ -6,7 +6,13 @@ export const DEFAULT_SETTINGS = [
   { key: "restaurant_name", value: "FOOD CODE", is_public: true },
   // Shown on the website. The owner can change it under Admin, Website.
   { key: "seating_note", value: "We have one table, for 4 people.", is_public: true },
-  { key: "address", value: null, is_public: true },
+  // Given by the owner on 19 December 2026.
+  {
+    key: "address",
+    value:
+      "Shop No. 15, Siddhivinayak Park, Plot No.21, nr. Vegetable Market, Sector 8A, Airoli, Navi Mumbai, Maharashtra 400701",
+    is_public: true,
+  },
   { key: "phone", value: null, is_public: true },
   { key: "email", value: null, is_public: true },
   // Given by the owner on 19 December 2026, for WhatsApp orders and SMS alerts.
@@ -21,6 +27,8 @@ export const DEFAULT_SETTINGS = [
   { key: "upi_vpa", value: null, is_public: true },
   { key: "upi_payee_name", value: null, is_public: true },
   { key: "delivery", value: null, is_public: true },
+  // The Stop delivery button.
+  { key: "delivery_paused", value: false, is_public: true },
   { key: "printer_width_mm", value: null, is_public: false },
   { key: "ordering_paused", value: false, is_public: true },
   { key: "booking_minutes", value: 120, is_public: true },

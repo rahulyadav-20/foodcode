@@ -3,15 +3,42 @@
  * these, so their numbers are the same.
  */
 import { UNITS, type Unit } from "@/lib/inventory";
-import { TYPE_LABELS, type OrderType } from "@/lib/orders/status";
+import { APP_LABELS, isApp, TYPE_LABELS, type DeliveryApp, type OrderType } from "@/lib/orders/status";
+import { CHANNEL_LABELS, type Channel } from "./channels";
 
 type Usage = { name: string; unit: Unit; quantity: number; cost_paise: number; cost_missing: boolean };
 
+export type ChannelRow = {
+  channel: Channel;
+  orders: number;
+  total_paise: number;
+  /** What a delivery app keeps. All zero for your own orders. */
+  gst_paise: number;
+  commission_paise: number;
+  payment_fee_paise: number;
+  fee_tax_paise: number;
+  tds_paise: number;
+  received_paise: number;
+  /** App orders whose rates were not set, so nothing is taken off them here. */
+  unknown: number;
+};
+
 export type Report = {
-  sales: { orders: number; total_paise: number; gst_paise: number; discount_paise: number };
+  /** True when only some channels were asked for. */
+  filtered: boolean;
+  sales: {
+    orders: number;
+    total_paise: number;
+    gst_paise: number;
+    discount_paise: number;
+    app_gst_paise: number;
+    app_fees_paise: number;
+    received_paise: number;
+  };
+  channels: ChannelRow[];
   by_day: { day: string; orders: number; total_paise: number }[];
   by_hour: { hour: number; orders: number; total_paise: number }[];
-  by_type: { type: OrderType; source: "web" | "pos"; orders: number; total_paise: number }[];
+  by_type: { type: OrderType; source: "web" | "pos" | DeliveryApp; orders: number; total_paise: number }[];
   dishes: { name: string; quantity: number; total_paise: number }[];
   not_sold: string[];
   ingredients: Usage[];
@@ -26,6 +53,8 @@ export type Report = {
   points: { earned: number; used: number };
   feedback: { count: number; average: number | null };
   attendance: { name: string; shifts: number; minutes: number }[];
+  /** Money that came in by each method, and money given back. */
+  money: { cash_paise: number; upi_paise: number; refunds_paise: number };
   /** Present for the owner only. */
   profit?: {
     sales_paise: number;
@@ -43,9 +72,15 @@ export type Cell = string | number | null;
 export type Column = { header: string; type: "text" | "money" | "number" };
 export type Sheet = { name: string; columns: Column[]; rows: Cell[][] };
 
+/** Where an order came from. */
+const SOURCES = { web: "Website", pos: "Counter", ...APP_LABELS };
+
 const text = (header: string): Column => ({ header, type: "text" });
 const money = (header: string): Column => ({ header, type: "money" });
 const count = (header: string): Column => ({ header, type: "number" });
+
+/** For some channels alone, expenses are not taken off, so it is not the profit. */
+export const profitName = (report: Report) => (report.filtered ? "Left after food and app fees" : "Profit");
 
 export const expenseTotal = (report: Report) => report.expenses.reduce((sum, row) => sum + row.total_paise, 0);
 
@@ -66,10 +101,16 @@ export function buildSheets(report: Report): Sheet[] {
       ["Sales", report.sales.total_paise, report.sales.orders],
       ["Average bill", average, null],
       ["GST in sales", report.sales.gst_paise, null],
+      ["GST kept by delivery apps", report.sales.app_gst_paise, null],
+      ["Delivery app fees and TDS", report.sales.app_fees_paise, null],
+      ["Sales after delivery apps", report.sales.received_paise, null],
       ["Discounts given", report.sales.discount_paise, null],
       ["Ingredients used", sum(report.ingredients), null],
       ["Wasted stock", sum(report.wastage), null],
       ["Expenses", expenseTotal(report), null],
+      ["Received in cash", report.money.cash_paise, null],
+      ["Received by UPI", report.money.upi_paise, null],
+      ["Refunds given", report.money.refunds_paise, null],
       ["Stock bought", report.purchases_paise, null],
       ["Rejected and cancelled orders", report.cancelled.total_paise, report.cancelled.orders],
       ["Bookings", null, report.bookings.total],
@@ -84,13 +125,52 @@ export function buildSheets(report: Report): Sheet[] {
       ["Average rating out of 5", null, report.feedback.average],
     ],
   };
+  // These belong to the whole restaurant, not to any one channel.
+  if (report.filtered) {
+    const whole = ["Expenses", "Stock bought", "Bookings", "Guests who came", "No-shows"];
+    summary.rows = summary.rows.filter((row) => !whole.includes(String(row[0])));
+  }
   if (report.profit) {
-    summary.rows.push(["Profit", report.profit.profit_paise, null]);
+    summary.rows.push([profitName(report), report.profit.profit_paise, null]);
   }
 
   const hourName = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-  return [
+  const sheets: Sheet[] = [
     summary,
+    {
+      name: "Sales by channel",
+      columns: [text("Channel"), count("Orders"), money("Sales"), money("After delivery apps")],
+      rows: report.channels.map((row) => [CHANNEL_LABELS[row.channel], row.orders, row.total_paise, row.received_paise]),
+    },
+    {
+      name: "Delivery apps",
+      columns: [
+        text("App"),
+        count("Orders"),
+        money("Order value"),
+        money("GST"),
+        money("Commission"),
+        money("Payment fee"),
+        money("GST on fees"),
+        money("TDS"),
+        money("You get"),
+        count("Orders without rates"),
+      ],
+      rows: report.channels
+        .filter((row) => isApp(row.channel))
+        .map((row) => [
+          CHANNEL_LABELS[row.channel],
+          row.orders,
+          row.total_paise,
+          row.gst_paise,
+          row.commission_paise,
+          row.payment_fee_paise,
+          row.fee_tax_paise,
+          row.tds_paise,
+          row.received_paise,
+          row.unknown,
+        ]),
+    },
     {
       name: "Sales by day",
       columns: [text("Day"), count("Orders"), money("Sales")],
@@ -104,7 +184,12 @@ export function buildSheets(report: Report): Sheet[] {
     {
       name: "Sales by order type",
       columns: [text("Type"), text("Taken on"), count("Orders"), money("Sales")],
-      rows: report.by_type.map((row) => [TYPE_LABELS[row.type], row.source === "web" ? "Website" : "Counter", row.orders, row.total_paise]),
+      rows: report.by_type.map((row) => [
+        isApp(row.source) ? "Delivery app" : TYPE_LABELS[row.type],
+        SOURCES[row.source],
+        row.orders,
+        row.total_paise,
+      ]),
     },
     {
       name: "Dishes",
@@ -137,4 +222,5 @@ export function buildSheets(report: Report): Sheet[] {
       rows: report.attendance.map((row) => [row.name, row.shifts, Math.round((row.minutes / 60) * 100) / 100]),
     },
   ];
+  return report.filtered ? sheets.filter((sheet) => sheet.name !== "Expenses" && sheet.name !== "Attendance") : sheets;
 }

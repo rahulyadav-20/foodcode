@@ -10,7 +10,9 @@ import { publicEnv } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
 
 const PREFERENCE = "fc-alert-sound";
-const ALERT = "flex min-h-11 items-center rounded-lg bg-primary px-3 font-bold text-primary-foreground";
+const ALERT = "flex min-h-11 items-center rounded-lg px-3 font-bold text-white max-sm:px-2 max-sm:text-sm";
+const ORDERS_ALERT = `${ALERT} bg-[#b3261e]`;
+const BOOKINGS_ALERT = `${ALERT} bg-[#1b64be]`;
 
 /** Two short notes, made by the browser, so no sound file is needed. */
 function beep(context: AudioContext) {
@@ -30,10 +32,11 @@ function beep(context: AudioContext) {
 
 /**
  * Watches for changes to orders and tables. It refreshes the screen at once, and
- * rings for each new order or booking: waiting ones at the counter, accepted
- * orders in the kitchen.
+ * rings for each new order or booking: unanswered ones at the counter, accepted
+ * orders in the kitchen, which also hears when a cooking time runs out. A rider
+ * hears of food to pick up and of a delivery given to them.
  */
-export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
+export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }) {
   const router = useRouter();
   const [count, setCount] = useState(0);
   const [bookings, setBookings] = useState(0);
@@ -69,16 +72,35 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
     let lastPing: number | null = null;
 
     const newOrders = async (): Promise<string[] | null> => {
+      if (watch === "rider") {
+        const { data } = await supabase.rpc("rider_orders");
+        const orders = (data as unknown as { orders: { id: string; status: string; mine: boolean }[] } | null)?.orders;
+        // Keyed by why it rings, so a delivery given to them rings again when it is ready.
+        return orders
+          ? orders.flatMap((o) => [
+              ...(o.status === "ready" ? [`ready ${o.id}`] : []),
+              ...(o.mine && o.status !== "ready" && o.status !== "out_for_delivery" ? [`mine ${o.id}`] : []),
+            ])
+          : null;
+      }
       if (watch === "counter") {
-        const { data } = await supabase.from("orders").select("id").eq("status", "waiting");
+        // One waiting for its UPI payment is new too: someone has to check the money.
+        const { data } = await supabase.from("orders").select("id").in("status", ["waiting", "payment_pending"]);
         return data?.map((order) => order.id) ?? null;
       }
       const { data } = await supabase.rpc("kitchen_orders");
-      return data ? (data as { id: string; status: string }[]).filter((o) => o.status === "accepted").map((o) => o.id) : null;
+      if (!data) return null;
+      const orders = data as { id: string; status: string; cook_minutes: number; cooking_since: string | null }[];
+      // It rings for a new order, and again when one runs out of cooking time.
+      return orders.flatMap((o) => {
+        if (o.status === "accepted") return [o.id];
+        const late = o.status === "preparing" && o.cooking_since && Date.parse(o.cooking_since) + o.cook_minutes * 60_000 <= Date.now();
+        return late ? [`late ${o.id}`] : [];
+      });
     };
 
     const newBookings = async (): Promise<string[] | null> => {
-      if (watch === "kitchen") return [];
+      if (watch !== "counter") return [];
       const { data } = await supabase
         .from("reservations")
         .select("id")
@@ -97,7 +119,13 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
       const all = [...ids, ...requests];
       if (seen && all.some((id) => !seen!.has(id)) && audio.current?.state === "running") beep(audio.current);
       seen = new Set(all);
-      setCount(ids.length);
+      // A rider's number is the food waiting for them.
+      // The kitchen's number is the new orders alone.
+      setCount(
+        watch === "rider"
+          ? ids.filter((id) => id.startsWith("ready ")).length
+          : ids.filter((id) => !id.startsWith("late ")).length,
+      );
       setBookings(requests.length);
       // Something changed since the last look: read the screen again.
       const latest = ping.data?.id ?? 0;
@@ -141,9 +169,17 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
     }
   };
 
-  const href = watch === "counter" ? "/admin/orders" : "/admin/kitchen";
+  const href = { counter: "/admin/orders", kitchen: "/admin/kitchen", rider: "/admin/deliveries" }[watch];
+  const news =
+    watch === "rider"
+      ? count
+        ? `${count} to pick up`
+        : "Nothing to pick up"
+      : count
+        ? `${count} new ${count === 1 ? "order" : "orders"}`
+        : "No new orders";
   return (
-    <div className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur print:hidden">
+    <div className="admin-glass sticky top-0 z-30 border-b print:hidden">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -151,12 +187,12 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
             prefetch={false}
             role="status"
             data-testid="new-orders"
-            className={count ? ALERT : "flex min-h-11 items-center text-sm text-muted-foreground"}
+            className={count ? ORDERS_ALERT : "flex min-h-11 items-center text-sm text-muted-foreground"}
           >
-            {count ? `${count} new ${count === 1 ? "order" : "orders"}` : "No new orders"}
+            {news}
           </Link>
           {bookings ? (
-            <Link href="/admin/bookings" prefetch={false} role="status" className={ALERT}>
+            <Link href="/admin/bookings" prefetch={false} role="status" className={BOOKINGS_ALERT}>
               {bookings} new {bookings === 1 ? "booking" : "bookings"}
             </Link>
           ) : null}
@@ -165,10 +201,11 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" }) {
           type="button"
           onClick={() => void toggle()}
           aria-pressed={soundOn}
-          className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
         >
           {soundOn ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
-          {soundOn ? "Sound on" : "Turn sound on"}
+          {/* Only the bell on a phone, to leave room for the alerts. */}
+          <span className="max-sm:sr-only">{soundOn ? "Sound on" : "Turn sound on"}</span>
         </button>
       </div>
     </div>

@@ -1,24 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { OrderCard, type AdminOrder } from "@/components/admin/order-card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ShopSwitches } from "@/components/admin/shop-switches";
+import { ToneHeading } from "@/components/admin/tone";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
 import { startOfDayIST } from "@/lib/orders/time";
 import { createClient } from "@/lib/supabase/server";
-import { setPaused } from "./actions";
 
 export const metadata: Metadata = { title: "Orders" };
 
 const FIELDS =
-  "id, order_no, source, type, status, payment_status, payment_method, table_name, customer_name, customer_phone, note, total_paise, discount_paise, reason, stock_used, created_at, order_items(id, name, options, quantity, line_paise, sort_order), deliveries(address, pincode, rider_name, rider_phone)";
+  "id, order_no, source, app, app_ref, app_payout, type, status, payment_status, payment_method, via_whatsapp, utr, proof_path, table_name, customer_name, customer_phone, note, subtotal_paise, total_paise, discount_paise, delivery_paise, reason, stock_used, created_at, cook_minutes, cooking_started_at, order_items(id, name, options, quantity, line_paise, sort_order), deliveries(address, pincode, lat, lng, distance_m, rider_id, rider_name, rider_phone), payments(id, method, amount_paise, utr, received_at), refunds(id, method, amount_paise, reason), invoices(id)";
 
-export default async function OrdersPage() {
+export default async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const staff = await requirePermission("manageOrders");
   const supabase = await createClient();
-  const [live, done, pause] = await Promise.all([
+  // For a refund or a bill on an older order.
+  const wanted = Number((await searchParams).order);
+  const [found, live, done, riders] = await Promise.all([
+    Number.isInteger(wanted) && wanted > 0 ? supabase.from("orders").select(FIELDS).eq("order_no", wanted).maybeSingle() : null,
     supabase
       .from("orders")
       .select(FIELDS)
@@ -33,18 +37,20 @@ export default async function OrdersPage() {
       .order("updated_at", { ascending: false })
       .order("sort_order", { referencedTable: "order_items" })
       .limit(50),
-    supabase.from("settings").select("value").eq("key", "ordering_paused").maybeSingle(),
+    supabase.rpc("delivery_riders"),
   ]);
-  if (live.error || done.error) throw new Error("The orders could not be read.");
+  if (live.error || done.error || riders.error) throw new Error("The orders could not be read.");
 
   const orders = live.data as AdminOrder[];
   const isNew = (order: AdminOrder) => order.status === "waiting" || order.status === "payment_pending";
-  const sections = [
-    { title: "New", empty: "No new orders.", list: orders.filter(isNew) },
-    { title: "In progress", empty: "Nothing is being prepared.", list: orders.filter((order) => !isNew(order)) },
-    { title: "Finished today", empty: "Nothing finished yet today.", list: done.data as AdminOrder[] },
+  const at = (...statuses: AdminOrder["status"][]) => orders.filter((order) => statuses.includes(order.status));
+  const columns = [
+    { title: "New", tone: "critical" as const, empty: "No new orders.", list: orders.filter(isNew) },
+    { title: "Cooking", tone: "warning" as const, empty: "Nothing is being cooked.", list: at("accepted", "preparing") },
+    { title: "Ready", tone: "good" as const, empty: "Nothing is ready.", list: at("ready", "out_for_delivery") },
   ];
-  const paused = pause.data?.value === true;
+  const finished = done.data as AdminOrder[];
+  const older = (found?.data ?? null) as AdminOrder | null;
 
   return (
     <>
@@ -53,35 +59,52 @@ export default async function OrdersPage() {
         <Link href="/admin/pos" className="font-semibold underline underline-offset-4">
           New counter order
         </Link>
-        {can(staff.role, "manageWebsite") ? (
-          <ActionForm action={setPaused} className="ml-auto flex items-center gap-2">
-            <input type="hidden" name="paused" value={String(!paused)} />
-            <FormMessage />
-            <SubmitButton variant={paused ? "default" : "outline"} size="sm">
-              {paused ? "Resume online orders" : "Pause online orders"}
-            </SubmitButton>
-          </ActionForm>
-        ) : null}
       </div>
 
-      {paused ? (
-        <Alert variant="destructive">
-          <AlertTitle>Online ordering is paused</AlertTitle>
-          <AlertDescription>The website is not taking orders.</AlertDescription>
-        </Alert>
+      <ShopSwitches canChange={can(staff.role, "manageWebsite")} />
+
+      {/* A plain form: the number goes into the address. */}
+      <form className="flex flex-wrap items-end gap-2" action="/admin/orders">
+        <Input
+          name="order"
+          inputMode="numeric"
+          maxLength={9}
+          defaultValue={wanted > 0 ? wanted : ""}
+          aria-label="Find an order by number"
+          placeholder="Order number"
+          className="w-40"
+        />
+        <Button type="submit" variant="outline">
+          Find
+        </Button>
+      </form>
+      {wanted > 0 ? (
+        <section aria-label="Found order" className="flex flex-col gap-3">
+          {older ? <OrderCard order={older} riders={riders.data} /> : <p className="text-muted-foreground">No order has that number.</p>}
+        </section>
       ) : null}
 
-      {sections.map(({ title, empty, list }) => (
-        <section key={title} aria-label={title} className="flex flex-col gap-3">
-          <h2 className="font-heading text-xl font-extrabold">
-            {title} {list.length ? <span className="text-muted-foreground">({list.length})</span> : null}
-          </h2>
-          {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
-          {list.map((order) => (
-            <OrderCard key={order.id} order={order} />
+      {/* Side by side on a wide screen. */}
+      <div className="grid items-start gap-6 xl:grid-cols-3 xl:gap-4">
+        {columns.map(({ title, tone, empty, list }) => (
+          <section key={title} aria-label={title} className="flex min-w-0 flex-col gap-3">
+            <ToneHeading tone={tone} title={title} count={list.length} />
+            {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
+            {list.map((order) => (
+              <OrderCard key={order.id} order={order} riders={riders.data} />
+            ))}
+          </section>
+        ))}
+      </div>
+      <section aria-label="Finished today" className="flex flex-col gap-3">
+        <ToneHeading tone="quiet" title="Finished today" count={finished.length} />
+        {finished.length === 0 ? <p className="text-muted-foreground">Nothing finished yet today.</p> : null}
+        <div className="grid items-start gap-3 xl:grid-cols-3">
+          {finished.map((order) => (
+            <OrderCard key={order.id} order={order} riders={riders.data} />
           ))}
-        </section>
-      ))}
+        </div>
+      </section>
     </>
   );
 }

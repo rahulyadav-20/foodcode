@@ -3,6 +3,7 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 
+import { discountLabel, discountOffPaise, discountText, oneDiscount } from "@/lib/discount";
 import { formatPaise } from "@/lib/money";
 import { MAX_QTY, summarize } from "@/lib/site/cart";
 import { store, useStore } from "@/lib/site/store";
@@ -28,9 +29,10 @@ function TrackLast() {
 
 /**
  * The chosen dishes with their total. Used by the order panel, the table and
- * checkout, which has its own button and so asks for no checkout link.
+ * checkout, which has its own button and so asks for no checkout link, and
+ * passes in what the typed coupon is worth.
  */
-export function OrderLines({ checkout = true }: { checkout?: boolean }) {
+export function OrderLines({ checkout = true, coupon }: { checkout?: boolean; coupon?: { code: string; offPaise: number } }) {
   const { lines, catalog } = useStore();
 
   if (lines.length === 0) {
@@ -49,6 +51,10 @@ export function OrderLines({ checkout = true }: { checkout?: boolean }) {
     );
   }
   const summary = summarize(lines, catalog);
+  const { discount } = catalog;
+  const off = oneDiscount(discountOffPaise(summary.totalPaise, discount), coupon?.offPaise ?? 0);
+  // Still short of the smallest bill the discount is for.
+  const more = discount.enabled && summary.count > 0 && !off.couponPaise ? discount.minPaise - summary.totalPaise : 0;
 
   return (
     <div className="flex flex-col gap-3">
@@ -102,12 +108,25 @@ export function OrderLines({ checkout = true }: { checkout?: boolean }) {
           </li>
         ))}
       </ul>
+      {off.ownPaise || off.couponPaise ? (
+        <p className="flex justify-between gap-3 border-t border-current/15 pt-3 font-semibold">
+          <span>{off.couponPaise ? `Coupon ${coupon?.code}` : discountLabel(discount)}</span>
+          <span className="tabular-nums" data-testid="discount-off">
+            −{formatPaise(off.ownPaise || off.couponPaise)}
+          </span>
+        </p>
+      ) : null}
       <p className="flex items-baseline justify-between border-t-2 border-current/30 pt-3 text-lg font-bold">
         <span>Total</span>
         <span className="tabular-nums" data-testid="order-total">
-          {formatPaise(summary.totalPaise)}
+          {formatPaise(summary.totalPaise - off.ownPaise - off.couponPaise)}
         </span>
       </p>
+      {more > 0 ? (
+        <p className="text-sm font-semibold">
+          Add {formatPaise(more)} more to get {discountText(discount)}.
+        </p>
+      ) : null}
       <p className="text-sm opacity-75">
         {catalog.taxIncluded
           ? "Prices include taxes."

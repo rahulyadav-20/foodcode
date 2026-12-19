@@ -10,7 +10,7 @@ import type { Dish } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
 
 const BUTTON =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-current/40 px-3.5 text-sm font-bold tabular-nums transition hover:border-leaf hover:bg-leaf hover:text-ink";
+  "inline-flex min-h-11 items-center gap-1 rounded-full border border-current/40 px-2.5 text-sm font-bold whitespace-nowrap tabular-nums transition hover:border-leaf hover:bg-leaf hover:text-ink sm:gap-1.5 sm:px-3.5";
 
 /** One tap per size. A sold-out dish cannot be added. */
 export function AddDish({ dish, className }: { dish: Dish; className?: string }) {
@@ -64,7 +64,7 @@ export function AddDish({ dish, className }: { dish: Dish; className?: string })
           ))}
         </fieldset>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2">
         {choices.map((choice) => {
           const price = formatPaise(choice.price + extra);
           const item = { type: "dish" as const, id: dish.id, sizeId: choice.sizeId, addonIds: chosen };
@@ -78,7 +78,7 @@ export function AddDish({ dish, className }: { dish: Dish; className?: string })
               onClick={() => store.add(item, dish.sizes.length ? `${dish.name} (${choice.label})` : dish.name)}
             >
               {choice.label} {price}
-              <Plus aria-hidden="true" className="size-4" />
+              <Plus aria-hidden="true" className="size-3.5 sm:size-4" />
               {added > 0 ? (
                 <span
                   key={added}

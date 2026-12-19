@@ -83,7 +83,7 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
     .filter((dish) => matches(dish, query, "all"));
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,3.4fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3.6fr)_minmax(0,6fr)_minmax(0,3.2fr)]">
       <section aria-label="Choose your dishes" className="order-2 rounded-3xl bg-white p-4 lg:order-1">
         <h2 className="font-display text-2xl font-bold uppercase">Choose your dishes</h2>
         <div className="my-3 flex flex-col gap-2">
@@ -138,10 +138,10 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
             </button>
           </div>
         </div>
-        <div className="mt-3 aspect-square w-full overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,#fff,#e9e6d8)]">
+        <div className={`mt-3 aspect-square w-full overflow-hidden rounded-2xl ${view === "3d" ? "bg-[#1a110b] text-white" : "bg-[radial-gradient(circle_at_50%_40%,#fff,#e9e6d8)]"}`}>
           {view === "3d" ? (
             <Fallback key={visit} fallback={flat}>
-              <Table3D plates={plates} spinning={!reduced && !paused} label={label} onFail={() => setBroken(true)} />
+              <Table3D plates={plates} spinning={!reduced && !paused} animate={!reduced} label={label} onFail={() => setBroken(true)} />
             </Fallback>
           ) : (
             flat

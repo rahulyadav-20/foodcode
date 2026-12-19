@@ -1,14 +1,16 @@
 import { MessageCircle, Phone } from "lucide-react";
 
 import { moveBooking } from "@/app/admin/(panel)/bookings/actions";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatWhen } from "@/lib/booking/slots";
 import { BOOKING_LABELS, type BookingStatus } from "@/lib/booking/status";
 import { whatsappLink } from "@/lib/orders/whatsapp";
+import { TONE, type Tone } from "@/lib/tones";
+import { cn } from "@/lib/utils";
 import { ActionForm, FormMessage, SubmitButton } from "./action-form";
 import { ConfirmAction } from "./confirm-action";
 import { TextField } from "./fields";
+import { ToneBadge } from "./tone";
 
 export type AdminBooking = {
   id: string;
@@ -25,6 +27,15 @@ export type AdminBooking = {
   occasion: string;
   requests: string;
   reason: string | null;
+};
+
+const STATUS_TONE: Record<BookingStatus, Tone> = {
+  pending: "warning",
+  confirmed: "blue",
+  arrived: "good",
+  completed: "quiet",
+  cancelled: "critical",
+  no_show: "critical",
 };
 
 function reply(booking: AdminBooking) {
@@ -55,7 +66,10 @@ export function BookingCard({ booking, now }: { booking: AdminBooking; now: numb
   );
 
   return (
-    <Card data-booking={booking.booking_no} className={booking.status === "pending" ? "ring-2 ring-primary" : undefined}>
+    <Card
+      data-booking={booking.booking_no}
+      className={cn(TONE[STATUS_TONE[booking.status]], "border-t-4 border-tone", booking.status === "pending" && "ring-2 ring-tone")}
+    >
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 className="font-heading text-lg font-extrabold">{formatWhen(booking.starts_at)}</h3>
@@ -65,9 +79,9 @@ export function BookingCard({ booking, now }: { booking: AdminBooking; now: numb
           <p className="text-sm text-muted-foreground">
             #{booking.booking_no} · {booking.source === "web" ? "Website" : "Taken by staff"}
           </p>
-          <Badge className="ml-auto" variant={booking.status === "pending" ? "default" : "secondary"}>
+          <ToneBadge tone={STATUS_TONE[booking.status]} className="ml-auto">
             {BOOKING_LABELS[booking.status]}
-          </Badge>
+          </ToneBadge>
         </div>
         <p className="flex flex-wrap items-center gap-x-3">
           <span className="font-semibold">{booking.customer_name}</span>

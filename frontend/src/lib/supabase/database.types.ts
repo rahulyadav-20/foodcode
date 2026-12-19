@@ -121,6 +121,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cash_closings": {
+                  Row: {
+                    "closed_at": string,"closed_by": string | null,"closed_by_name": string | null,"counted_cash_paise": number,"day": string,"expected_cash_paise": number,"note": string,"upi_paise": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise": number,"day": string,"expected_cash_paise": number,"note"?: string,"upi_paise": number
+                  }
+                  Update: {
+                    "closed_at"?: string,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise"?: number,"day"?: string,"expected_cash_paise"?: number,"note"?: string,"upi_paise"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_closings_closed_by_fkey"
+      columns: ["closed_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "created_at": string,"id": string,"is_active": boolean,"name": string,"slug": string,"sort_order": number,"updated_at": string
@@ -165,14 +185,14 @@ isOneToOne: false
                   ]
                 },"deliveries": {
                   Row: {
-                    "address": string,"assigned_at": string | null,"assigned_by": string | null,"order_id": string,"pincode": string,"rider_name": string | null,"rider_phone": string | null
+                    "address": string,"assigned_at": string | null,"assigned_by": string | null,"distance_m": number | null,"lat": number | null,"lng": number | null,"order_id": string,"pincode": string | null,"rider_id": string | null,"rider_name": string | null,"rider_phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"assigned_at"?: string | null,"assigned_by"?: string | null,"order_id": string,"pincode": string,"rider_name"?: string | null,"rider_phone"?: string | null
+                    "address": string,"assigned_at"?: string | null,"assigned_by"?: string | null,"distance_m"?: number | null,"lat"?: number | null,"lng"?: number | null,"order_id": string,"pincode"?: string | null,"rider_id"?: string | null,"rider_name"?: string | null,"rider_phone"?: string | null
                   }
                   Update: {
-                    "address"?: string,"assigned_at"?: string | null,"assigned_by"?: string | null,"order_id"?: string,"pincode"?: string,"rider_name"?: string | null,"rider_phone"?: string | null
+                    "address"?: string,"assigned_at"?: string | null,"assigned_by"?: string | null,"distance_m"?: number | null,"lat"?: number | null,"lng"?: number | null,"order_id"?: string,"pincode"?: string | null,"rider_id"?: string | null,"rider_name"?: string | null,"rider_phone"?: string | null
                   }
                   Relationships: [
                     {
@@ -186,6 +206,12 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: true
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_rider_id_fkey"
+      columns: ["rider_id"]
+isOneToOne: false
+      referencedRelation: "staff"
       referencedColumns: ["id"]
     }
                   ]
@@ -283,6 +309,40 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"invoice_counters": {
+                  Row: {
+                    "fy": string,"last_no": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fy": string,"last_no": number
+                  }
+                  Update: {
+                    "fy"?: string,"last_no"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invoices": {
+                  Row: {
+                    "cancel_reason": string | null,"cancelled_at": string | null,"data": NonNullable<Json>,"fy": string,"id": string,"issued_at": string,"number": string,"order_id": string | null,"seq": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"data": NonNullable<Json>,"fy": string,"id"?: string,"issued_at"?: string,"number": string,"order_id"?: string | null,"seq": number
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"data"?: NonNullable<Json>,"fy"?: string,"id"?: string,"issued_at"?: string,"number"?: string,"order_id"?: string | null,"seq"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"item_options": {
                   Row: {
                     "created_at": string,"id": string,"is_available": boolean,"item_id": string,"kind": string,"name": string,"price_paise": number,"sort_order": number,"updated_at": string
@@ -346,6 +406,32 @@ isOneToOne: false
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "attempts": number,"body": string,"channel": string,"created_at": string,"error": string | null,"event": string,"id": number,"locked_at": string | null,"order_id": string | null,"recipient": string,"reservation_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["notify_status"],"test_mode": boolean | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"body": string,"channel": string,"created_at"?: string,"error"?: string | null,"event": string,"id"?: never,"locked_at"?: string | null,"order_id"?: string | null,"recipient": string,"reservation_id"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notify_status"],"test_mode"?: boolean | null
+                  }
+                  Update: {
+                    "attempts"?: number,"body"?: string,"channel"?: string,"created_at"?: string,"error"?: string | null,"event"?: string,"id"?: never,"locked_at"?: string | null,"order_id"?: string | null,"recipient"?: string,"reservation_id"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notify_status"],"test_mode"?: boolean | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_reservation_id_fkey"
+      columns: ["reservation_id"]
+isOneToOne: false
+      referencedRelation: "reservations"
       referencedColumns: ["id"]
     }
                   ]
@@ -437,14 +523,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "coupon_code": string | null,"coupon_paise": number,"created_at": string,"created_by": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_paise": number,"discount_paise": number,"gst_included": boolean,"gst_paise": number,"gst_rate_percent": number,"id": string,"idempotency_key": string,"marketing_ok": boolean,"note": string,"order_no": number,"paid_at": string | null,"paid_by": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_status": Database["public"]['Enums']["payment_status"],"points_paise": number,"points_used": number,"reason": string | null,"source": string,"status": Database["public"]['Enums']["order_status"],"stock_used": boolean,"subtotal_paise": number,"table_id": string | null,"table_name": string | null,"total_paise": number,"tracking_token": string,"type": Database["public"]['Enums']["order_type"],"updated_at": string
+                    "app": string | null,"app_payout": Json | null,"app_ref": string | null,"cook_minutes": number,"cooking_started_at": string | null,"coupon_code": string | null,"coupon_paise": number,"created_at": string,"created_by": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_paise": number,"discount_paise": number,"gst_included": boolean,"gst_paise": number,"gst_rate_percent": number,"id": string,"idempotency_key": string,"marketing_ok": boolean,"note": string,"order_no": number,"paid_at": string | null,"paid_by": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"payment_status": Database["public"]['Enums']["payment_status"],"points_paise": number,"points_used": number,"proof_path": string | null,"reason": string | null,"source": string,"status": Database["public"]['Enums']["order_status"],"stock_used": boolean,"subtotal_paise": number,"table_id": string | null,"table_name": string | null,"total_paise": number,"tracking_token": string,"type": Database["public"]['Enums']["order_type"],"updated_at": string,"utr": string | null,"utr_at": string | null,"via_whatsapp": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "coupon_code"?: string | null,"coupon_paise"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_paise"?: number,"discount_paise"?: number,"gst_included": boolean,"gst_paise": number,"gst_rate_percent": number,"id"?: string,"idempotency_key": string,"marketing_ok"?: boolean,"note"?: string,"order_no"?: never,"paid_at"?: string | null,"paid_by"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_status"?: Database["public"]['Enums']["payment_status"],"points_paise"?: number,"points_used"?: number,"reason"?: string | null,"source": string,"status": Database["public"]['Enums']["order_status"],"stock_used"?: boolean,"subtotal_paise": number,"table_id"?: string | null,"table_name"?: string | null,"total_paise": number,"tracking_token"?: string,"type": Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "app"?: string | null,"app_payout"?: Json | null,"app_ref"?: string | null,"cook_minutes"?: number,"cooking_started_at"?: string | null,"coupon_code"?: string | null,"coupon_paise"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_paise"?: number,"discount_paise"?: number,"gst_included": boolean,"gst_paise": number,"gst_rate_percent": number,"id"?: string,"idempotency_key": string,"marketing_ok"?: boolean,"note"?: string,"order_no"?: never,"paid_at"?: string | null,"paid_by"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_status"?: Database["public"]['Enums']["payment_status"],"points_paise"?: number,"points_used"?: number,"proof_path"?: string | null,"reason"?: string | null,"source": string,"status": Database["public"]['Enums']["order_status"],"stock_used"?: boolean,"subtotal_paise": number,"table_id"?: string | null,"table_name"?: string | null,"total_paise": number,"tracking_token"?: string,"type": Database["public"]['Enums']["order_type"],"updated_at"?: string,"utr"?: string | null,"utr_at"?: string | null,"via_whatsapp"?: boolean
                   }
                   Update: {
-                    "coupon_code"?: string | null,"coupon_paise"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_paise"?: number,"discount_paise"?: number,"gst_included"?: boolean,"gst_paise"?: number,"gst_rate_percent"?: number,"id"?: string,"idempotency_key"?: string,"marketing_ok"?: boolean,"note"?: string,"order_no"?: never,"paid_at"?: string | null,"paid_by"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_status"?: Database["public"]['Enums']["payment_status"],"points_paise"?: number,"points_used"?: number,"reason"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["order_status"],"stock_used"?: boolean,"subtotal_paise"?: number,"table_id"?: string | null,"table_name"?: string | null,"total_paise"?: number,"tracking_token"?: string,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "app"?: string | null,"app_payout"?: Json | null,"app_ref"?: string | null,"cook_minutes"?: number,"cooking_started_at"?: string | null,"coupon_code"?: string | null,"coupon_paise"?: number,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_paise"?: number,"discount_paise"?: number,"gst_included"?: boolean,"gst_paise"?: number,"gst_rate_percent"?: number,"id"?: string,"idempotency_key"?: string,"marketing_ok"?: boolean,"note"?: string,"order_no"?: never,"paid_at"?: string | null,"paid_by"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"payment_status"?: Database["public"]['Enums']["payment_status"],"points_paise"?: number,"points_used"?: number,"proof_path"?: string | null,"reason"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["order_status"],"stock_used"?: boolean,"subtotal_paise"?: number,"table_id"?: string | null,"table_name"?: string | null,"total_paise"?: number,"tracking_token"?: string,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string,"utr"?: string | null,"utr_at"?: string | null,"via_whatsapp"?: boolean
                   }
                   Relationships: [
                     {
@@ -464,6 +550,32 @@ isOneToOne: false
       columns: ["table_id"]
 isOneToOne: false
       referencedRelation: "restaurant_tables"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_paise": number,"id": string,"method": Database["public"]['Enums']["pay_method"],"order_id": string,"received_at": string,"received_by": string | null,"utr": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"id"?: string,"method": Database["public"]['Enums']["pay_method"],"order_id": string,"received_at"?: string,"received_by"?: string | null,"utr"?: string | null
+                  }
+                  Update: {
+                    "amount_paise"?: number,"id"?: string,"method"?: Database["public"]['Enums']["pay_method"],"order_id"?: string,"received_at"?: string,"received_by"?: string | null,"utr"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_received_by_fkey"
+      columns: ["received_by"]
+isOneToOne: false
+      referencedRelation: "staff"
       referencedColumns: ["id"]
     }
                   ]
@@ -591,6 +703,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"refunds": {
+                  Row: {
+                    "amount_paise": number,"id": string,"method": Database["public"]['Enums']["pay_method"],"order_id": string,"reason": string,"reference": string,"refunded_at": string,"refunded_by": string | null,"request_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"id"?: string,"method": Database["public"]['Enums']["pay_method"],"order_id": string,"reason": string,"reference"?: string,"refunded_at"?: string,"refunded_by"?: string | null,"request_key": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"id"?: string,"method"?: Database["public"]['Enums']["pay_method"],"order_id"?: string,"reason"?: string,"reference"?: string,"refunded_at"?: string,"refunded_by"?: string | null,"request_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "refunds_refunded_by_fkey"
+      columns: ["refunded_by"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reservations": {
                   Row: {
                     "booking_no": number,"created_at": string,"created_by": string | null,"customer_name": string,"customer_phone": string,"ends_at": string,"guests": number,"id": string,"idempotency_key": string,"marketing_ok": boolean,"occasion": string,"reason": string | null,"requests": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["reservation_status"],"table_id": string,"table_name": string,"token": string,"updated_at": string
@@ -653,14 +791,14 @@ isOneToOne: false
                   ]
                 },"staff": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["staff_role"],"updated_at": string
+                    "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"role": Database["public"]['Enums']["staff_role"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"role": Database["public"]['Enums']["staff_role"],"updated_at"?: string
+                    "created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"phone"?: string | null,"role": Database["public"]['Enums']["staff_role"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["staff_role"],"updated_at"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["staff_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -793,6 +931,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"utr_numbers": {
+                  Row: {
+                    "created_at": string,"order_id": string,"utr": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"order_id": string,"utr": string
+                  }
+                  Update: {
+                    "created_at"?: string,"order_id"?: string,"utr"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "utr_numbers_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -813,8 +971,14 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "assign_rider":
+            "app_payout":
+{ Args: { "p_app": string,"p_value": number }; Returns: Json
+                           },
+"assign_rider":
 { Args: { "p_name": string,"p_order_id": string,"p_phone": string }; Returns: undefined
+                           },
+"assign_rider_login":
+{ Args: { "p_order_id": string,"p_rider_id"?: string }; Returns: undefined
                            },
 "average_cost":
 { Args: { "p_ingredient": string }; Returns: number
@@ -824,6 +988,9 @@ isOneToOne: false
                            },
 "cancel_order":
 { Args: { "p_order_id": string,"p_reason": string,"p_waste": boolean }; Returns: undefined
+                           },
+"change_cook_time":
+{ Args: { "p_by": number,"p_order_id": string }; Returns: number
                            },
 "change_order_status":
 { Args: { "p_order_id": string,"p_reason"?: string,"p_to": Database["public"]['Enums']["order_status"] }; Returns: undefined
@@ -840,6 +1007,35 @@ isOneToOne: false
 "check_phone_code":
 { Args: { "p_code": string,"p_phone": string }; Returns: boolean
                            },
+"claim_notifications":
+{ Args: { "p_limit": number }; Returns: {
+              "attempts": number,
+"body": string,
+"channel": string,
+"created_at": string,
+"error": string | null,
+"event": string,
+"id": number,
+"locked_at": string | null,
+"order_id": string | null,
+"recipient": string,
+"reservation_id": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["notify_status"],
+"test_mode": boolean | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notifications"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"claim_utr":
+{ Args: { "p_order_id": string,"p_utr": string }; Returns: undefined
+                           },
+"close_day":
+{ Args: { "p_counted": number,"p_day": string,"p_note": string }; Returns: undefined
+                           },
 "close_table":
 { Args: { "p_session_id": string }; Returns: undefined
                            },
@@ -852,14 +1048,34 @@ isOneToOne: false
 "current_staff_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["staff_role"]
                            },
+"day_totals":
+{ Args: { "p_day": string }; Returns: Json
+                           },
+"delivery_riders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"id": string
+            }[]
+                           },
+"distance_m":
+{ Args: { "p_lat1": number,"p_lat2": number,"p_lng1": number,"p_lng2": number }; Returns: number
+                           },
 "fix_attendance":
 { Args: { "p_id": string,"p_in": string,"p_out": string }; Returns: undefined
                            },
 "has_role":
 { Args: { "p_roles": (Database["public"]['Enums']["staff_role"])[] }; Returns: boolean
                            },
+"is_counter":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_open":
 { Args: { "p_at": string,"p_hours": Json }; Returns: boolean
+                           },
+"issue_invoice":
+{ Args: { "p_order_id": string }; Returns: string
+                           },
+"issue_invoice_for":
+{ Args: { "p_order_id": string }; Returns: string
                            },
 "kitchen_orders":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -887,17 +1103,32 @@ isOneToOne: false
               "ingredient_id": string,"quantity": number
             }[]
                            },
+"paid_so_far":
+{ Args: { "p_order_id": string }; Returns: number
+                           },
 "place_order":
 { Args: { "p_lines": Json,"p_order": Json,"p_staff_id"?: string }; Returns: Json
                            },
 "place_reservation":
 { Args: { "p_booking": Json,"p_staff_id"?: string }; Returns: Json
                            },
+"queue_message":
+{ Args: { "p_body": string,"p_booking": string,"p_channel": string,"p_event": string,"p_order": string,"p_recipient": string }; Returns: undefined
+                           },
+"queue_restaurant_alert":
+{ Args: { "p_body": string,"p_booking": string,"p_event": string,"p_order": string }; Returns: undefined
+                           },
 "record_count":
 { Args: { "p_key": string,"p_lines": Json,"p_note": string }; Returns: undefined
                            },
+"record_payment":
+{ Args: { "p_amount"?: number,"p_method": Database["public"]['Enums']["pay_method"],"p_order_id": string,"p_utr"?: string }; Returns: undefined
+                           },
 "record_purchase":
 { Args: { "p_purchase": Json }; Returns: string
+                           },
+"record_refund":
+{ Args: { "p_amount": number,"p_key": string,"p_method": Database["public"]['Enums']["pay_method"],"p_order_id": string,"p_reason": string,"p_reference": string }; Returns: undefined
                            },
 "record_wastage":
 { Args: { "p_ingredient_id": string,"p_key": string,"p_note": string,"p_quantity": number }; Returns: undefined
@@ -906,13 +1137,19 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "report":
-{ Args: { "p_from": string,"p_to": string }; Returns: Json
+{ Args: { "p_channels"?: (string)[],"p_from": string,"p_to": string }; Returns: Json
                            },
 "require_counter_staff":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "require_stock_staff":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"rider_move":
+{ Args: { "p_order_id": string,"p_to": Database["public"]['Enums']["order_status"] }; Returns: undefined
+                           },
+"rider_orders":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "save_feast":
 { Args: { "p_feast": Json,"p_id"?: string,"p_items": Json }; Returns: string
@@ -926,18 +1163,24 @@ isOneToOne: false
 "staff_display_name":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"submit_utr":
+{ Args: { "p_proof"?: string,"p_token": string,"p_utr": string }; Returns: undefined
+                           },
 "table_availability":
 { Args: { "p_guests": number,"p_starts": string }; Returns: Json
                            },
 "table_state":
 { Args: { "p_starts": string,"p_table_id": string }; Returns: string
                            },
+"upi_ready":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "write_activity":
 { Args: { "p_action": string,"p_details": Json,"p_entity_id": string,"p_entity_type": string }; Returns: undefined
                            }
           }
           Enums: {
-            "ingredient_unit": "kg"|"litre"|"piece","order_status": "payment_pending"|"waiting"|"accepted"|"preparing"|"ready"|"out_for_delivery"|"completed"|"rejected"|"cancelled","order_type": "dine_in"|"takeaway"|"delivery","payment_method": "shop"|"upi","payment_status": "unpaid"|"paid","reservation_status": "pending"|"confirmed"|"arrived"|"completed"|"cancelled"|"no_show","staff_role": "owner"|"cashier"|"kitchen"|"manager"|"store_keeper","stock_kind": "purchase"|"order"|"order_return"|"wastage"|"count"
+            "ingredient_unit": "kg"|"litre"|"piece","notify_status": "queued"|"sent"|"delivered"|"failed","order_status": "payment_pending"|"waiting"|"accepted"|"preparing"|"ready"|"out_for_delivery"|"completed"|"rejected"|"cancelled","order_type": "dine_in"|"takeaway"|"delivery","pay_method": "cash"|"upi"|"app","payment_method": "shop"|"upi","payment_status": "unpaid"|"paid","reservation_status": "pending"|"confirmed"|"arrived"|"completed"|"cancelled"|"no_show","staff_role": "owner"|"cashier"|"kitchen"|"manager"|"store_keeper"|"rider","stock_kind": "purchase"|"order"|"order_return"|"wastage"|"count"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1057,7 +1300,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ingredient_unit": ["kg", "litre", "piece"],"order_status": ["payment_pending", "waiting", "accepted", "preparing", "ready", "out_for_delivery", "completed", "rejected", "cancelled"],"order_type": ["dine_in", "takeaway", "delivery"],"payment_method": ["shop", "upi"],"payment_status": ["unpaid", "paid"],"reservation_status": ["pending", "confirmed", "arrived", "completed", "cancelled", "no_show"],"staff_role": ["owner", "cashier", "kitchen", "manager", "store_keeper"],"stock_kind": ["purchase", "order", "order_return", "wastage", "count"]
+            "ingredient_unit": ["kg", "litre", "piece"],"notify_status": ["queued", "sent", "delivered", "failed"],"order_status": ["payment_pending", "waiting", "accepted", "preparing", "ready", "out_for_delivery", "completed", "rejected", "cancelled"],"order_type": ["dine_in", "takeaway", "delivery"],"pay_method": ["cash", "upi", "app"],"payment_method": ["shop", "upi"],"payment_status": ["unpaid", "paid"],"reservation_status": ["pending", "confirmed", "arrived", "completed", "cancelled", "no_show"],"staff_role": ["owner", "cashier", "kitchen", "manager", "store_keeper", "rider"],"stock_kind": ["purchase", "order", "order_return", "wastage", "count"]
           }
         }
 } as const

@@ -15,7 +15,12 @@ export default function TermsPage() {
       <h2>Online orders</h2>
       <p>
         An order placed here is a request until we accept it. We may refuse or cancel it, for example if a dish has run
-        out, and will give a reason. You pay at the restaurant. Ordering does not hold a table.
+        out, and will give a reason. You pay at the restaurant, or by UPI where we offer it. An order paid by UPI is
+        cooked only after we have checked that the money arrived. Ordering does not hold a table.
+      </p>
+      <h2>Delivery</h2>
+      <p>
+        Where we deliver, it is only within the distance from our restaurant, or to the PIN codes, shown at checkout. The delivery charge is shown before you order.
       </p>
       <h2>Coupons and points</h2>
       <p>

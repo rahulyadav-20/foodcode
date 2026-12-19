@@ -14,7 +14,7 @@ import {
 import { signIn } from "./helpers";
 
 test("signed-out visitors are sent to the login screen", async ({ page }) => {
-  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/attendance"]) {
+  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -22,7 +22,7 @@ test("signed-out visitors are sent to the login screen", async ({ page }) => {
 
 test("wrong passwords are refused, and repeated guessing is stopped", async ({ page }) => {
   await page.goto("/admin/login");
-  await page.getByLabel("Email").fill(`nobody-${randomUUID()}@foodcode.test`);
+  await page.getByLabel("Gmail or mobile number").fill(`nobody-${randomUUID()}@foodcode.test`);
   await page.getByLabel("Password").fill("not the password");
   const button = page.getByRole("button", { name: "Sign in" });
   const alert = page.locator("form").getByRole("alert");
@@ -31,7 +31,7 @@ test("wrong passwords are refused, and repeated guessing is stopped", async ({ p
     const answered = page.waitForResponse((r) => r.request().method() === "POST");
     await button.click();
     await answered;
-    await expect(alert).toHaveText("Wrong email or password.");
+    await expect(alert).toHaveText("Wrong login or password.");
   }
   await button.click();
   await expect(alert).toContainText("Too many attempts");
@@ -72,6 +72,8 @@ test.describe("kitchen role", () => {
       "/admin/inventory",
       "/admin/expenses",
       "/admin/growth",
+      "/admin/closing",
+      "/admin/settings",
     ]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/admin\/no-access$/);
@@ -145,7 +147,7 @@ test("nothing typed is left behind after signing out or leaving a form", async (
     await expect(page).toHaveURL(/\/admin\/login$/);
     const visible = (label: string) => page.getByLabel(label).filter({ visible: true });
     await expect(visible("Password")).toHaveValue("");
-    await expect(visible("Email")).toHaveValue("");
+    await expect(visible("Gmail or mobile number")).toHaveValue("");
 
     // An unsaved price must not look saved on returning to the dish.
     await signIn(page, owner);
@@ -172,5 +174,91 @@ test("a turned-off account is put out at once", async ({ page }) => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   } finally {
     await removeStaff([cashier]);
+  }
+});
+
+const SCREENS: Record<string, [path: string, heading: string]> = {
+  Overview: ["/admin", "Overview"],
+  Orders: ["/admin/orders", "Orders"],
+  POS: ["/admin/pos", "Counter order"],
+  Kitchen: ["/admin/kitchen", "Kitchen"],
+  Deliveries: ["/admin/deliveries", "Deliveries"],
+  Bookings: ["/admin/bookings", "Bookings"],
+  Closing: ["/admin/closing", "Day closing"],
+  Dishes: ["/admin/menu", "Dishes"],
+  Categories: ["/admin/categories", "Categories"],
+  Feasts: ["/admin/feasts", "Feasts"],
+  Inventory: ["/admin/inventory", "Inventory"],
+  Reports: ["/admin/reports", "Reports"],
+  Expenses: ["/admin/expenses", "Expenses"],
+  Discounts: ["/admin/growth", "Discount, coupons and points"],
+  Website: ["/admin/website", "Website"],
+  Tables: ["/admin/tables", "Tables"],
+  Settings: ["/admin/settings", "Settings"],
+  Attendance: ["/admin/attendance", "Attendance"],
+  Staff: ["/admin/staff", "Staff"],
+};
+const EVERYTHING = Object.keys(SCREENS);
+
+/** Who sees what, in the order the menu shows it. */
+const ACCESS = {
+  owner: EVERYTHING,
+  manager: EVERYTHING.filter((label) => label !== "Staff"),
+  cashier: ["Overview", "Orders", "POS", "Bookings", "Closing", "Attendance"],
+  kitchen: ["Kitchen", "Attendance"],
+  store_keeper: ["Inventory", "Attendance"],
+  rider: ["Deliveries", "Attendance"],
+} as const;
+
+for (const [role, allowed] of Object.entries(ACCESS)) {
+  test(`${role}: the menu lists exactly the screens that open`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const member = await createTempStaff(role as keyof typeof ACCESS);
+    try {
+      await signIn(page, member);
+      await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([...allowed]);
+      for (const [label, [path, heading]] of Object.entries(SCREENS)) {
+        await page.goto(path);
+        if ((allowed as readonly string[]).includes(label)) {
+          await expect(page.getByRole("heading", { level: 1, name: heading }), label).toBeVisible();
+          await expect(page, label).toHaveURL(new RegExp(`${path}$`));
+        } else if (label === "Overview") {
+          // It leads to the role's own first screen.
+          await expect(page, label).toHaveURL(new RegExp(`${SCREENS[allowed[0]][0]}$`));
+        } else {
+          await expect(page, label).toHaveURL(/\/admin\/no-access$/);
+        }
+      }
+    } finally {
+      await removeStaff([member]);
+    }
+  });
+}
+
+test("on a phone the daily screens are in a row and the rest are under More", async ({ page }) => {
+  const owner = await createTempStaff("owner");
+  try {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signIn(page, owner);
+    const nav = page.getByRole("navigation", { name: "Admin" });
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "POS", "Kitchen"]);
+    // Nothing in the row is cut off.
+    for (const link of await nav.getByRole("link").all()) {
+      expect(await link.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    const more = nav.getByRole("button", { name: "More" });
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(nav.getByRole("list", { name: "Daily work" }).getByRole("link")).toHaveText([
+      "Deliveries",
+      "Bookings",
+      "Closing",
+    ]);
+    await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings"]);
+    await nav.getByRole("link", { name: "Reports" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    await removeStaff([owner]);
   }
 });

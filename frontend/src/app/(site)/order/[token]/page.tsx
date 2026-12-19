@@ -8,9 +8,11 @@ import { z } from "zod";
 import { AutoRefresh } from "@/components/site/auto-refresh";
 import { FeedbackForm } from "@/components/site/feedback-form";
 import { PageLoading } from "@/components/site/loading";
+import { PayPanel } from "@/components/site/pay-panel";
 import { formatPaise } from "@/lib/money";
-import { orderByToken } from "@/lib/orders/load";
+import { orderByToken, upiRequest } from "@/lib/orders/load";
 import { isFinal, STATUS_LABELS, trackingSteps, TYPE_LABELS } from "@/lib/orders/status";
+import { readyIn } from "@/lib/orders/time";
 import { getSiteInfo } from "@/lib/site/data";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +32,15 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
   const stopped = order.status === "rejected" || order.status === "cancelled";
   const steps = trackingSteps(order.type, order.payment_method === "upi");
   const reached = steps.indexOf(order.status);
+  const unpaid = order.payment_status !== "paid";
+  const online = order.payment_method === "upi" && unpaid && !isFinal(order.status);
+  const upi = online ? await upiRequest(order.order_no, order.duePaise) : null;
+  const cooking =
+    order.status === "accepted"
+      ? `Cooking takes about ${order.cook_minutes} minutes.`
+      : order.status === "preparing" && order.cooking_started_at
+        ? readyIn(order.cooking_started_at, order.cook_minutes)
+        : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -40,8 +51,16 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
           {STATUS_LABELS[order.status]}
         </h1>
         <p className="mt-2 text-white/80">{[TYPE_LABELS[order.type], order.table_name].filter(Boolean).join(" · ")}</p>
+        {cooking ? <p className="mt-2 text-lg font-bold text-gold">{cooking}</p> : null}
         {stopped && order.reason ? <p className="mt-2 font-semibold text-gold">Reason: {order.reason}</p> : null}
       </header>
+
+      {upi ? <PayPanel token={token} duePaise={order.duePaise} utrEnding={order.utrEnding} upi={upi} /> : null}
+      {online && !upi ? (
+        <p role="status" className="rounded-3xl bg-white p-4 text-center font-bold">
+          We will send you the payment details on WhatsApp.
+        </p>
+      ) : null}
 
       {stopped ? null : (
         <ol aria-label="Progress" className="rounded-3xl bg-white p-4 sm:p-6">
@@ -82,6 +101,12 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
             </li>
           ))}
         </ul>
+        {order.delivery_paise ? (
+          <p className="flex justify-between gap-3 border-t border-ink/10 py-2">
+            <span>Delivery charge</span>
+            <span className="font-bold tabular-nums">{formatPaise(order.delivery_paise)}</span>
+          </p>
+        ) : null}
         {order.discount_paise ? (
           <p className="flex justify-between gap-3 border-t border-ink/10 py-2">
             <span>Discount{order.coupon_code ? ` (${order.coupon_code})` : ""}</span>
@@ -93,7 +118,17 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
           <span className="tabular-nums">{formatPaise(order.total_paise)}</span>
         </p>
         <p className="mt-1 text-sm font-semibold">
-          {order.payment_status === "paid" ? "Paid. Thank you." : stopped ? "Nothing to pay." : "Pay at the restaurant."}
+          {!unpaid
+            ? stopped
+              ? "You paid for this order. We will return the money."
+              : "Paid. Thank you."
+            : stopped
+              ? "Nothing to pay."
+              : order.payment_method === "upi"
+                ? "To be paid by UPI."
+                : order.type === "delivery"
+                  ? "Pay in cash when it arrives."
+                  : "Pay at the restaurant."}
         </p>
       </section>
 

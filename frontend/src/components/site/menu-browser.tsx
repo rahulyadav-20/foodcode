@@ -117,7 +117,7 @@ export function MenuBrowser({ categories }: { categories: Category[] }) {
                     aria-label={dish.name}
                     className="flex h-full gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:border-leaf/60"
                   >
-                    <DishPicture photo={dish.photo} art={dish.art} size={96} className="size-16 shrink-0 sm:size-20" />
+                    <DishPicture photo={dish.photo} art={dish.art} size={96} className="size-14 shrink-0 sm:size-20" />
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <h3 className="flex items-start gap-2 font-semibold">
                         <VegMark diet={dish.diet} className="mt-1" />

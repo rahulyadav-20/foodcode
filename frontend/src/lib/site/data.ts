@@ -4,6 +4,10 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { placeTables } from "@/lib/booking/floor";
+import { deliveryFrom, hasArea, type Delivery } from "@/lib/delivery";
+import { hasActiveCoupons } from "@/lib/coupons";
+import { discountFrom } from "@/lib/discount";
+import { upiFrom } from "@/lib/payments";
 import type { FloorTable } from "@/lib/booking/status";
 import { menuPhotoUrl } from "@/lib/menu-photos";
 import { parsePlateArt } from "@/lib/plate-art";
@@ -22,7 +26,7 @@ const photo = (path: string | null) => (path ? menuPhotoUrl(path) : null);
 export const getCatalog = cache(async (): Promise<Catalog | null> => {
   await connection();
   const db = createPublicClient();
-  const [menu, feasts, gst] = await Promise.all([
+  const [menu, feasts, money] = await Promise.all([
     db
       .from("categories")
       .select(
@@ -38,7 +42,7 @@ export const getCatalog = cache(async (): Promise<Catalog | null> => {
       )
       .order("sort_order")
       .order("name"),
-    db.from("settings").select("value").eq("key", "gst").maybeSingle(),
+    db.from("settings").select("key, value").in("key", ["gst", "discount"]),
   ]);
 
   const error = menu.error ?? feasts.error;
@@ -46,11 +50,13 @@ export const getCatalog = cache(async (): Promise<Catalog | null> => {
     console.error("The public menu could not be read:", error?.message);
     return null;
   }
-  const tax = gst.data?.value as { rate_percent?: number; prices_include_gst?: boolean } | null;
+  const setting = (key: string) => money.data?.find((row) => row.key === key)?.value;
+  const tax = setting("gst") as { rate_percent?: number; prices_include_gst?: boolean } | undefined;
 
   return {
     taxIncluded: tax?.prices_include_gst === true,
     gstPercent: tax?.rate_percent ?? 0,
+    discount: discountFrom(setting("discount")),
     categories: menu.data
       .filter((category) => category.menu_items.length > 0)
       .map((category) => ({
@@ -157,6 +163,13 @@ export type Ordering = {
   opensAt: string | null;
   whatsapp: string | null;
   tables: { id: string; name: string }[];
+  /** Some code could be used today, so checkout asks for one. */
+  coupons: boolean;
+  /** Whether the owner has set up online payment. */
+  upi: boolean;
+  /** Null when delivery is off. */
+  delivery: Delivery | null;
+  deliveryStopped: boolean;
 };
 
 /** Whether orders can be taken now. The database checks again when one is sent. */
@@ -164,9 +177,13 @@ export const getOrdering = cache(async (): Promise<Ordering> => {
   await connection();
   // Table links are private, so tables are read by the server alone.
   const db = createAdminClient();
-  const [settings, tables] = await Promise.all([
-    db.from("settings").select("key, value, updated_by").in("key", ["ordering_paused", "opening_hours", "whatsapp_number"]),
+  const [settings, tables, coupons] = await Promise.all([
+    db
+      .from("settings")
+      .select("key, value, updated_by")
+      .in("key", ["ordering_paused", "delivery_paused", "opening_hours", "whatsapp_number", "upi_vpa", "upi_payee_name", "delivery"]),
     db.from("restaurant_tables").select("id, name").eq("is_active", true).order("name"),
+    hasActiveCoupons(db),
   ]);
   if (settings.error || tables.error) throw new Error("Ordering details could not be read.");
   const row = (key: string) => settings.data.find((setting) => setting.key === key);
@@ -176,14 +193,29 @@ export const getOrdering = cache(async (): Promise<Ordering> => {
     p_at: new Date().toISOString(),
   });
   if (open.error) throw new Error("Opening hours could not be checked.");
-  const whatsapp = row("whatsapp_number")?.value;
+  const number = row("whatsapp_number")?.value;
+  const whatsapp = typeof number === "string" && number ? number : null;
+  const upi = upiFrom(settings.data) !== null;
+  const delivery = deliveryFrom(row("delivery")?.value);
+  // Each way of ordering needs what it depends on.
+  delivery.whatsapp &&= whatsapp !== null;
+  delivery.website &&= upi || delivery.cash;
+  const delivers = hasArea(delivery) && (delivery.website || delivery.whatsapp);
+  const stopped = row("delivery_paused")?.value === true;
+  // The Open and Close buttons decide, unless the owner also wants the hours to.
+  const enforced = (hours?.value as { enforce?: boolean } | null)?.enforce === true;
 
   return {
-    open: open.data,
+    open: !enforced || open.data,
     paused: row("ordering_paused")?.value === true,
     opensAt: hours?.updated_by ? ((hours.value as { open?: string } | null)?.open ?? null) : null,
-    whatsapp: typeof whatsapp === "string" && whatsapp ? whatsapp : null,
+    whatsapp,
     tables: tables.data,
+    coupons,
+    upi,
+    delivery: delivers && !stopped ? delivery : null,
+    /** Delivery exists, but the owner has stopped it for now. */
+    deliveryStopped: delivers && stopped,
   };
 });
 

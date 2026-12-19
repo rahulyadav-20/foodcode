@@ -17,6 +17,7 @@
   --color-cream: #f4f2e8;
   --color-gold: #ffc53d;
   --color-ring: var(--ring);
+  --color-tone: var(--tone);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -86,6 +87,176 @@
   }
 }
 
+/*
+ * Admin colours. Each one means something, and each is always beside words, so
+ * nothing depends on colour alone. Text keeps the normal ink.
+ */
+:root {
+  --tone: var(--primary);
+  /* Which part of the admin panel. */
+  --hue-blue: #257de0;
+  --hue-orange: #f47230;
+  --hue-aqua: #00b894;
+  --hue-violet: #6a4ce2;
+  --hue-magenta: #ee7fac;
+  /* How something stands. */
+  --state-good: #0aac23;
+  --state-warning: #f2a600;
+  --state-critical: #dc3c3d;
+  --state-quiet: #9a857c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hue-blue: #338ced;
+    --hue-orange: #e76624;
+    --hue-aqua: #00a888;
+    --hue-violet: #9887ef;
+    --hue-magenta: #e24d8b;
+    --state-warning: #fbb315;
+  }
+}
+
+@utility tone-blue {
+  --tone: var(--hue-blue);
+}
+@utility tone-orange {
+  --tone: var(--hue-orange);
+}
+@utility tone-aqua {
+  --tone: var(--hue-aqua);
+}
+@utility tone-violet {
+  --tone: var(--hue-violet);
+}
+@utility tone-magenta {
+  --tone: var(--hue-magenta);
+}
+@utility tone-good {
+  --tone: var(--state-good);
+}
+@utility tone-warning {
+  --tone: var(--state-warning);
+}
+@utility tone-critical {
+  --tone: var(--state-critical);
+}
+@utility tone-quiet {
+  --tone: var(--state-quiet);
+}
+
+/*
+ * The admin panel is plain white, at the owner's wish. White cards are told
+ * apart by a thin cool-grey border and a light shadow. The pop-up that asks
+ * "are you sure" opens outside the panel, so it is named here too.
+ */
+.admin-shell,
+[data-slot="alert-dialog-content"] {
+  --background: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --border: #d9e1ec;
+  --input: #a9b6c9;
+  --muted: #edf1f7;
+  --secondary: #edf1f7;
+  --muted-foreground: #4d5a6e;
+}
+
+.admin-shell {
+  --lift: 0 1px 2px rgb(20 35 60 / 0.07), 0 12px 28px -18px rgb(20 35 60 / 0.35);
+  min-height: 100dvh;
+  background-color: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  .admin-shell,
+  [data-slot="alert-dialog-content"] {
+    --background: #0e131c;
+    --card: #171e2b;
+    --popover: #171e2b;
+    --border: #2a3447;
+    --input: #4a5a75;
+    --muted: #202939;
+    --secondary: #202939;
+    --muted-foreground: #a8b4c8;
+  }
+
+  .admin-shell {
+    --lift: 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  }
+}
+
+.admin-shell [data-slot="card"] {
+  --tw-shadow: var(--lift);
+}
+
+/* Lists and boxes that are not cards sit on the same white. */
+.admin-shell main .rounded-xl.border {
+  background-color: var(--card);
+  box-shadow: var(--lift);
+}
+
+.admin-shell main :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background-color: var(--card);
+}
+
+/* The top bar and side menu: nearly solid white, with what scrolls under them blurred. */
+.admin-glass {
+  background-color: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+@media print {
+  /* Paper is white, so the ink is dark even on a computer set to dark mode. */
+  .admin-shell {
+    --background: #ffffff;
+    --card: #ffffff;
+    --foreground: #000000;
+    --card-foreground: #000000;
+    --muted-foreground: #333333;
+    --border: #cccccc;
+    color: #000000;
+    min-height: 0;
+  }
+
+  .admin-shell [data-slot="card"],
+  .admin-shell main .rounded-xl.border {
+    box-shadow: none;
+  }
+}
+
+/* A colour wash over a white card, for a box that wants attention. */
+@utility tone-wash {
+  background-color: var(--card);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--tone) 24%, transparent), color-mix(in srgb, var(--tone) 6%, transparent));
+}
+
+/* Each admin screen's title stands beside its picture, on the colour of its part of the menu. */
+.admin-page main h1 {
+  position: relative;
+  min-height: 3.5rem;
+  align-content: center;
+  padding-inline-start: 4.25rem;
+  line-height: 1.2;
+}
+
+.admin-page main h1::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--tone) 20%, var(--card));
+  background-image: var(--screen-art, none);
+  background-position: center;
+  background-size: 2.5rem;
+  background-repeat: no-repeat;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -133,6 +304,118 @@
 
 .wok-steam {
   animation: steam 2.6s ease-out infinite;
+}
+
+/*
+ * The menu book. Sheets lie in real 3D space, so the browser itself works out
+ * which page is in front while one is turning.
+ */
+.book-stage {
+  perspective: 2200px;
+}
+
+.book {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+
+.book-sheet {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  /* It lies level with its own two sides, and must not take their taps. */
+  pointer-events: none;
+  transition:
+    transform 0.9s cubic-bezier(0.45, 0.05, 0.25, 1) var(--wait, 0ms),
+    visibility 0.9s linear var(--wait, 0ms);
+}
+
+.book-face {
+  position: absolute;
+  pointer-events: auto;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.25rem 1rem 1rem 0.25rem;
+  backface-visibility: hidden;
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.75);
+}
+
+.book-face-back {
+  border-radius: 1rem 0.25rem 0.25rem 1rem;
+  transform: rotateY(180deg);
+}
+
+.book-paper {
+  background-color: #fbf7ea;
+  /* The page bends down into the spine. */
+  background-image: linear-gradient(90deg, rgb(70 50 20 / 0.3), rgb(70 50 20 / 0.07) 6%, transparent 16%);
+}
+
+.book-cover {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 7%),
+    radial-gradient(circle at 60% 25%, #3f6b12, #1c3208 75%);
+  box-shadow:
+    inset 0 0 0 10px #1c3208,
+    inset 0 0 0 12px var(--color-gold);
+}
+
+/* The last page of paper and the cover's edge, seen past the open page. */
+.book-edge {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  width: 12px;
+  transform: translateZ(-30px);
+  background: repeating-linear-gradient(90deg, #fffdf5 0 2px, #cfc6ab 2px 3px);
+}
+
+.book-edge-right {
+  right: -11px;
+  border-radius: 0 0.9rem 0.9rem 0;
+}
+
+.book-edge-left {
+  left: -11px;
+  border-radius: 0.9rem 0 0 0.9rem;
+}
+
+/* A folded corner that lifts when pointed at. */
+.book-corner::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: linear-gradient(135deg, #e4dabd 0 48%, rgb(0 0 0 / 0.25) 50%, #a99d7b 52%);
+  border-top-left-radius: 0.5rem;
+  transition:
+    width 0.2s,
+    height 0.2s;
+}
+
+.book-corner:hover::before {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+@media (min-width: 768px) {
+  .book-sheet {
+    left: 50%;
+  }
+
+  .book-paper-left {
+    background-image: linear-gradient(270deg, rgb(70 50 20 / 0.3), rgb(70 50 20 / 0.07) 6%, transparent 16%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-sheet {
+    transition-delay: 0ms !important;
+  }
 }
 
 /* The pause button on the home page. */

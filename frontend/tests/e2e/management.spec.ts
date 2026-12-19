@@ -67,6 +67,7 @@ test("stock goes up with purchases and down with orders, wastage and counts", as
     const order = await db.from("orders").select("order_no").eq("customer_name", customer).single();
     await page.goto("/admin/orders");
     const card = page.locator(`[data-order="${order.data!.order_no}"]`);
+    await card.getByText("More", { exact: true }).click();
     await card.getByRole("button", { name: "Cancel order" }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByLabel("Reason").fill("Customer left");

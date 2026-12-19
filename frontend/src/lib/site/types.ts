@@ -1,3 +1,5 @@
+import type { Discount } from "@/lib/discount";
+
 import type { PlateArtSpec } from "@/lib/plate-art";
 
 /* What the public website knows about the menu. Safe to send to the browser. */
@@ -39,6 +41,7 @@ export type Catalog = {
   feasts: Feast[];
   taxIncluded: boolean;
   gstPercent: number;
+  discount: Discount;
 };
 
 export type SiteInfo = {

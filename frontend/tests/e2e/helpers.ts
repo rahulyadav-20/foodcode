@@ -7,7 +7,7 @@ export async function signIn(page: Page, member: TempStaff) {
   // limit for one address. The limit for one account is left alone.
   await serviceDb().from("rate_limits").delete().like("key", "login:ip:%");
   await page.goto("/admin/login");
-  await page.getByLabel("Email").fill(member.email);
+  await page.getByLabel("Gmail or mobile number").fill(member.email);
   await page.getByLabel("Password").fill(member.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();

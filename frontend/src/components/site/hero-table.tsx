@@ -103,8 +103,11 @@ export function HeroTable({ dishes }: { dishes: HeroDish[] }) {
           <p className="ml-1 text-sm font-bold tracking-[0.2em] tabular-nums">
             {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </p>
-          <Link href="/menu" className="ml-2 inline-flex min-h-11 items-center font-bold text-leaf underline underline-offset-4">
-            Full menu
+          <Link
+            href="/menu"
+            className="inline-flex min-h-14 basis-full items-center justify-center rounded-full bg-gold px-8 text-lg font-bold text-ink uppercase hover:bg-leaf sm:ml-2 sm:basis-auto"
+          >
+            Order now
           </Link>
         </div>
       </div>

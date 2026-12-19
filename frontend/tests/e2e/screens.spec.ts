@@ -2,6 +2,8 @@
  * Opens every screen at phone, tablet and desktop widths, checks that nothing
  * spills sideways or errors, and saves screenshots to test-results/screens.
  */
+import { randomUUID } from "node:crypto";
+
 import { expect, test } from "@playwright/test";
 
 import {
@@ -46,6 +48,20 @@ test.beforeAll(async () => {
   // A second one, accepted, so the kitchen screen has a ticket on it.
   const cooking = await createWebOrder(customer);
   await serviceDb().from("orders").update({ status: "accepted" }).eq("id", cooking.id);
+  // And one typed in from Zomato, which has its own lines on these screens.
+  const app = await serviceDb().rpc("place_order", {
+    p_order: {
+      idempotency_key: randomUUID(),
+      type: "takeaway",
+      name: customer,
+      app: "zomato",
+      app_ref: String(Math.floor(1e9 + Math.random() * 9e9)),
+      app_total_paise: 20_500,
+    },
+    p_lines: [{ type: "dish", id: dish.id, sizeId: null, addonIds: [], qty: 1 }],
+    p_staff_id: owner.id,
+  });
+  if (app.error) throw new Error(app.error.message);
   table = await createTempTable();
   booking = await createTempBooking(table.id, customer);
 });
@@ -116,6 +132,7 @@ for (const size of SIZES) {
       ["staff", "/admin/staff", "Staff"],
       ["website", "/admin/website", "Website"],
       ["kitchen", "/admin/kitchen", "Kitchen"],
+      ["deliveries", "/admin/deliveries", "Deliveries"],
       ["orders", "/admin/orders", "Orders"],
       ["pos", "/admin/pos", "Counter order"],
       ["bookings", "/admin/bookings", "Bookings"],
@@ -126,11 +143,13 @@ for (const size of SIZES) {
       ["recipe", `/admin/inventory/recipes/${dish.id}`, "Chicken Lollipop"],
       ["count", "/admin/inventory/count", "Count and wastage"],
       ["expenses", "/admin/expenses", "Expenses"],
-      ["growth", "/admin/growth", "Coupons and points"],
+      ["growth", "/admin/growth", "Discount, coupons and points"],
       ["campaigns", "/admin/growth/campaigns", "Campaigns"],
       ["customers", "/admin/growth/customers", "Customers"],
       ["feedback", "/admin/growth/feedback", "Feedback"],
       ["attendance", "/admin/attendance", "Attendance"],
+      ["closing", "/admin/closing", "Day closing"],
+      ["settings", "/admin/settings", "Settings"],
       ["tables", "/admin/tables", "Tables"],
     ];
     for (const [name, path, heading] of screens) {
