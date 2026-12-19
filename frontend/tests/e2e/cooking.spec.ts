@@ -25,6 +25,8 @@ test("the cook sets the cooking time before and while cooking, and the customer 
     const errors = watchForErrors(customer);
     await customer.goto(`/order/${order.token}`);
     await expect(customer.getByText("Cooking takes about 10 minutes.")).toBeVisible();
+    const wait = customer.getByRole("timer");
+    await expect(wait).toHaveText("10 min");
 
     const kitchen = await browser.newPage();
     await signIn(kitchen, cook);
@@ -40,6 +42,12 @@ test("the cook sets the cooking time before and while cooking, and the customer 
     await ticket.getByRole("button", { name: "−5 min" }).click();
     await expect(timer).toHaveText(/^(10|9):\d\d left$/);
     await expect(customer.getByText("Ready in about 10 minutes.")).toBeVisible({ timeout: 15_000 });
+    // The customer's countdown follows the cook's change, and moves by itself.
+    await expect(wait).toHaveText(/^(10|9):\d\d$/);
+    const shown = await wait.textContent();
+    await expect(wait).not.toHaveText(shown!);
+    await customer.setViewportSize({ width: 360, height: 740 });
+    await customer.screenshot({ path: test.info().outputPath("wait.png") });
 
     // Twelve minutes on, with ten to cook it.
     await serviceDb()
@@ -48,6 +56,7 @@ test("the cook sets the cooking time before and while cooking, and the customer 
       .eq("id", order.id);
     await expect(timer).toHaveText(/^Time up: 2:\d\d over$/, { timeout: 20_000 });
     await expect(customer.getByText("Almost ready.")).toBeVisible({ timeout: 15_000 });
+    await expect(wait).toHaveCount(0);
     // Five more are counted from now.
     await ticket.getByRole("button", { name: "+5 min" }).click();
     await expect(timer).toHaveText(/^5:\d\d left$/);

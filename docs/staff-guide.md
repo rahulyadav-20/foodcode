@@ -80,7 +80,9 @@ too. Notes are not shown in the kitchen. Write only what helps serve them.
 You see only the **Kitchen** screen. Press **Turn sound on**.
 
 1. New orders are on the left. **Read any red Allergy box and any Note first.**
-2. Set the time with **−5 min** and **+5 min**. Press **Start cooking**.
+2. Set the time with **−5 min** and **+5 min**. Press **Start cooking**. The
+   customer sees the same waiting time counting down on their order page, so
+   keep it honest.
 3. If it will be late, press **+5 min**. The customer is told.
 4. When the food is done, press **Ready**.
 

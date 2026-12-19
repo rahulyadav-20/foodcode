@@ -2,12 +2,14 @@
  * Puts a backup back into the database on this computer, replacing everything in
  * it. npm run restore -- backups/<name> --yes
  * The tables must already exist: npm run db:start applies the migrations.
+ * It does not restore into an online database, and refuses while .env.local
+ * points at one.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
 
 import { adminClientFromEnv } from "./lib/admin-client";
-import { BUCKETS, TYPES, database, inDatabase, root } from "./lib/backup";
+import { BUCKETS, TYPES, database, inDatabase, onlineProject, root } from "./lib/backup";
 
 const [name, confirm] = process.argv.slice(2);
 const folder = resolve(root, name ?? "");
@@ -23,6 +25,12 @@ if (confirm !== "--yes") {
 
 async function main() {
   const db = adminClientFromEnv();
+  // Carrying on would replace the laptop's data but send the photos online.
+  if (onlineProject()) {
+    console.error("The website uses an online database, and this only restores into the one on this computer.");
+    console.error("Nothing was changed. To restore here, first put the laptop settings back (.env.laptop).");
+    process.exit(1);
+  }
 
   // One transaction: all of it goes in, or nothing changes. Triggers are off, so
   // nothing is charged, logged or counted a second time.

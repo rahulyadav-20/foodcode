@@ -9,10 +9,11 @@ import { AutoRefresh } from "@/components/site/auto-refresh";
 import { FeedbackForm } from "@/components/site/feedback-form";
 import { PageLoading } from "@/components/site/loading";
 import { PayPanel } from "@/components/site/pay-panel";
+import { WaitTime } from "@/components/site/wait-time";
 import { formatPaise } from "@/lib/money";
 import { orderByToken, upiRequest } from "@/lib/orders/load";
 import { isFinal, STATUS_LABELS, trackingSteps, TYPE_LABELS } from "@/lib/orders/status";
-import { readyIn } from "@/lib/orders/time";
+import { cookingLeft, readyIn } from "@/lib/orders/time";
 import { getSiteInfo } from "@/lib/site/data";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,10 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
       : order.status === "preparing" && order.cooking_started_at
         ? readyIn(order.cooking_started_at, order.cook_minutes)
         : null;
+  const left =
+    order.status === "preparing" && order.cooking_started_at
+      ? cookingLeft(order.cooking_started_at, order.cook_minutes)
+      : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,7 +56,15 @@ async function Order({ params }: { params: Promise<{ token: string }> }) {
           {STATUS_LABELS[order.status]}
         </h1>
         <p className="mt-2 text-white/80">{[TYPE_LABELS[order.type], order.table_name].filter(Boolean).join(" · ")}</p>
-        {cooking ? <p className="mt-2 text-lg font-bold text-gold">{cooking}</p> : null}
+        {cooking ? (
+          <>
+            <WaitTime key={left} minutes={order.cook_minutes} left={left} />
+            <p className="mt-2 text-lg font-bold text-gold">{cooking}</p>
+          </>
+        ) : null}
+        {order.status === "waiting" ? (
+          <p className="mt-2 text-white/80">Your waiting time shows here once the restaurant accepts.</p>
+        ) : null}
         {stopped && order.reason ? <p className="mt-2 font-semibold text-gold">Reason: {order.reason}</p> : null}
       </header>
 

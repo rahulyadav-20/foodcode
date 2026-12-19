@@ -1,0 +1,8 @@
+# Never uploaded when the website is put online: keys, and backups that hold
+# customers' details and staff logins.
+.env*
+**/.env*
+!**/.env.example
+backups
+**/test-results
+**/playwright-report

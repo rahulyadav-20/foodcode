@@ -7,17 +7,20 @@ import { placeTables } from "@/lib/booking/floor";
 import { deliveryFrom, hasArea, type Delivery } from "@/lib/delivery";
 import { hasActiveCoupons } from "@/lib/coupons";
 import { discountFrom } from "@/lib/discount";
+import { openAt } from "@/lib/orders/time";
 import { upiFrom } from "@/lib/payments";
 import type { FloorTable } from "@/lib/booking/status";
 import { menuPhotoUrl } from "@/lib/menu-photos";
 import { parsePlateArt } from "@/lib/plate-art";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
+import { remembered } from "./remember";
 import type { Catalog, Offer, SiteInfo } from "./types";
 
 /*
- * Everything the public pages read. Read on every visit, so a change made in
- * admin shows at once. Row level security limits it to what is public.
+ * Everything the public pages read. Kept for a few seconds in memory (see
+ * remember.ts), and forgotten by every change made in admin, so that shows at
+ * once. Row level security limits it to what is public.
  */
 
 const photo = (path: string | null) => (path ? menuPhotoUrl(path) : null);
@@ -25,6 +28,13 @@ const photo = (path: string | null) => (path ? menuPhotoUrl(path) : null);
 /** Null when the menu cannot be read. */
 export const getCatalog = cache(async (): Promise<Catalog | null> => {
   await connection();
+  return remembered("catalog", readCatalog).catch((error: Error) => {
+    console.error("The public menu could not be read:", error.message);
+    return null;
+  });
+});
+
+async function readCatalog(): Promise<Catalog> {
   const db = createPublicClient();
   const [menu, feasts, money] = await Promise.all([
     db
@@ -45,11 +55,8 @@ export const getCatalog = cache(async (): Promise<Catalog | null> => {
     db.from("settings").select("key, value").in("key", ["gst", "discount"]),
   ]);
 
-  const error = menu.error ?? feasts.error;
-  if (error || !menu.data || !feasts.data) {
-    console.error("The public menu could not be read:", error?.message);
-    return null;
-  }
+  const error = menu.error ?? feasts.error ?? money.error;
+  if (error || !menu.data || !feasts.data) throw new Error(error?.message ?? "No answer.");
   const setting = (key: string) => money.data?.find((row) => row.key === key)?.value;
   const tax = setting("gst") as { rate_percent?: number; prices_include_gst?: boolean } | undefined;
 
@@ -109,14 +116,21 @@ export const getCatalog = cache(async (): Promise<Catalog | null> => {
         .map((item) => ({ dishId: item.item_id, quantity: item.quantity })),
     })),
   };
-});
+}
 
 export const getSiteInfo = cache(async (): Promise<SiteInfo> => {
   await connection();
+  return remembered("info", readSiteInfo).catch((error: Error) => {
+    console.error("The restaurant details could not be read:", error.message);
+    return { address: null, phone: null, email: null, seatingNote: null, hours: null };
+  });
+});
+
+async function readSiteInfo(): Promise<SiteInfo> {
   const { data, error } = await createPublicClient()
     .from("settings")
     .select("key, value, updated_by");
-  if (error) console.error("The restaurant details could not be read:", error.message);
+  if (error) throw new Error(error.message);
 
   const row = (key: string) => data?.find((setting) => setting.key === key);
   const text = (key: string) => {
@@ -136,19 +150,26 @@ export const getSiteInfo = cache(async (): Promise<SiteInfo> => {
         ? { open: value.open, close: value.close }
         : null,
   };
-});
+}
 
 export const getOffers = cache(async (): Promise<Offer[]> => {
   await connection();
+  return remembered("offers", readOffers).catch((error: Error) => {
+    console.error("The offers could not be read:", error.message);
+    return [];
+  });
+});
+
+async function readOffers(): Promise<Offer[]> {
   const { data, error } = await createPublicClient()
     .from("offers")
     .select("id, title, body")
     .eq("is_active", true)
     .order("sort_order")
     .order("created_at");
-  if (error) console.error("The offers could not be read:", error.message);
-  return data ?? [];
-});
+  if (error) throw new Error(error.message);
+  return data;
+}
 
 export const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -175,6 +196,13 @@ export type Ordering = {
 /** Whether orders can be taken now. The database checks again when one is sent. */
 export const getOrdering = cache(async (): Promise<Ordering> => {
   await connection();
+  const { byClock, ...ordering } = await remembered("ordering", readOrdering);
+  // Worked out on each visit, not remembered: it changes with the clock.
+  return { ...ordering, open: openAt(byClock) };
+});
+
+/** `byClock` holds the hours, when the owner wants them to decide too. */
+async function readOrdering(): Promise<Omit<Ordering, "open"> & { byClock: { open: string; close: string } | null }> {
   // Table links are private, so tables are read by the server alone.
   const db = createAdminClient();
   const [settings, tables, coupons] = await Promise.all([
@@ -188,11 +216,6 @@ export const getOrdering = cache(async (): Promise<Ordering> => {
   if (settings.error || tables.error) throw new Error("Ordering details could not be read.");
   const row = (key: string) => settings.data.find((setting) => setting.key === key);
   const hours = row("opening_hours");
-  const open = await db.rpc("is_open", {
-    p_hours: hours?.value ?? null,
-    p_at: new Date().toISOString(),
-  });
-  if (open.error) throw new Error("Opening hours could not be checked.");
   const number = row("whatsapp_number")?.value;
   const whatsapp = typeof number === "string" && number ? number : null;
   const upi = upiFrom(settings.data) !== null;
@@ -203,10 +226,11 @@ export const getOrdering = cache(async (): Promise<Ordering> => {
   const delivers = hasArea(delivery) && (delivery.website || delivery.whatsapp);
   const stopped = row("delivery_paused")?.value === true;
   // The Open and Close buttons decide, unless the owner also wants the hours to.
-  const enforced = (hours?.value as { enforce?: boolean } | null)?.enforce === true;
+  const stored = hours?.value as { open: string; close: string; enforce?: boolean } | null | undefined;
+  const byClock = stored?.enforce === true ? { open: stored.open, close: stored.close } : null;
 
   return {
-    open: !enforced || open.data,
+    byClock,
     paused: row("ordering_paused")?.value === true,
     opensAt: hours?.updated_by ? ((hours.value as { open?: string } | null)?.open ?? null) : null,
     whatsapp,
@@ -217,7 +241,7 @@ export const getOrdering = cache(async (): Promise<Ordering> => {
     /** Delivery exists, but the owner has stopped it for now. */
     deliveryStopped: delivers && stopped,
   };
-});
+}
 
 export type Booking = {
   hours: { open: string; close: string } | null;
@@ -229,6 +253,10 @@ export type Booking = {
 
 export const getBooking = cache(async (): Promise<Booking> => {
   await connection();
+  return remembered("booking", readBooking);
+});
+
+async function readBooking(): Promise<Booking> {
   const db = createAdminClient();
   const [settings, tables] = await Promise.all([
     db.from("settings").select("key, value").in("key", ["opening_hours", "booking_minutes", "whatsapp_number"]),
@@ -243,7 +271,7 @@ export const getBooking = cache(async (): Promise<Booking> => {
     maxGuests: tables.data[0]?.seats ?? 0,
     whatsapp: (value("whatsapp_number") as string | null) || null,
   };
-});
+}
 
 /** The floor plan for one time. It says only whether each table can be had. */
 export async function getFloor(startsAt: string, guests: number): Promise<FloorTable[]> {

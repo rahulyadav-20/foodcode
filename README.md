@@ -57,6 +57,29 @@ Phones on the same Wi-Fi still use the website at this computer's address
 screens ask the website for new orders every 4 seconds, while this computer hears
 of them at once. To check, `http://192.168.x.x:54323` should not open on a phone.
 
+## Online database (Supabase)
+
+The website remembers what visitors see (menu, offers, shop open or closed) for
+15 seconds, so pages open without waiting on the database. A change saved in
+admin shows on the next visit. A change typed straight into Supabase shows a
+little later. `SITE_CACHE_SECONDS` in `frontend/.env.local` sets the time; `0`
+turns it off. On Vercel it is off.
+
+The website can use a Supabase project online instead of the laptop. The three
+values in `frontend/.env.local` and `backend/.env.local` decide which; the laptop
+ones are kept in `.env.laptop` beside them. Restart `npm run dev` after changing.
+
+To set up an empty project: `npx supabase login`, then in `backend`,
+`npx supabase link --project-ref <ref>` and `npx supabase db push --linked`. Turn
+off **Allow new users to sign up** under Authentication.
+
+- `npm run backup` saves the database the website uses, with its photos. Online
+  it needs the sign-in above and Docker running. Do it often.
+- `npm run restore` only works on the laptop's database. Restoring into the
+  online one is not built.
+- Data added online is not copied back to the laptop.
+- The tests run only on a local database and refuse an online one.
+
 ## The website
 
 | Page              | What is on it                                                   |
@@ -107,8 +130,8 @@ There is no kitchen video, so that section shows a drawn, animated wok.
    **−5 min** and **+5 min**, before or while cooking. A countdown starts with
    **Start cooking** and turns red when the time is up; the kitchen also rings if
    **Turn sound on** was pressed. Adding time to a late order counts from now.
-   The customer's order page says about how long is left, and the counter and
-   rider screens show the same countdown.
+   The customer's order page shows the waiting time as a large countdown, and
+   the counter and rider screens show it too.
 4. At the counter, press **Payment received** and then **Complete**. An order
    cannot be completed until it is paid. Rejecting or cancelling needs a reason.
 
@@ -508,6 +531,7 @@ Money is stored as whole paise. After changing a migration, run
 ## Put it on the internet
 
 These steps have **not been tried yet**: they need your own accounts.
+`frontend/vercel.json` runs the website in Mumbai, next to the database.
 
 Before you start:
 

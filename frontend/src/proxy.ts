@@ -54,11 +54,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Renews an old session, and checks its signature here rather than asking Supabase.
+  const signedIn = (await supabase.auth.getClaims()).data?.claims;
 
-  if (!user && request.nextUrl.pathname !== "/admin/login") {
+  if (!signedIn && request.nextUrl.pathname !== "/admin/login") {
     return NextResponse.redirect(new URL("/admin/login", request.url));
   }
   return response;

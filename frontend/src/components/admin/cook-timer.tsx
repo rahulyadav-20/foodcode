@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { minutesSeconds } from "@/lib/orders/time";
 import { cn } from "@/lib/utils";
 
 const subscribe = (tick: () => void) => {
@@ -9,12 +10,6 @@ const subscribe = (tick: () => void) => {
   return () => clearInterval(timer);
 };
 const now = () => Math.floor(Date.now() / 1_000) * 1_000;
-
-/** 90000 -> "1:30". */
-const clock = (ms: number) => {
-  const seconds = Math.floor(ms / 1_000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-};
 
 /** Counts down an order's cooking time, and turns red once it has run out. */
 export function CookTimer({ since, minutes, className }: { since: string; minutes: number; className?: string }) {
@@ -26,7 +21,7 @@ export function CookTimer({ since, minutes, className }: { since: string; minute
   return (
     <div className="flex flex-col gap-1">
       <p role="timer" className={cn("font-extrabold tabular-nums", late && "text-destructive", className)}>
-        {late ? `Time up: ${clock(-left)} over` : `${clock(left)} left`}
+        {late ? `Time up: ${minutesSeconds(-left)} over` : `${minutesSeconds(left)} left`}
       </p>
       <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
         <div

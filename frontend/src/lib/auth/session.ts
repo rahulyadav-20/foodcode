@@ -1,8 +1,10 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 
+import { forgetSite } from "@/lib/site/remember";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Permission, type Role } from "./roles";
 
@@ -16,15 +18,15 @@ export type CurrentStaff = {
 /** The signed-in, active staff member, or null. Checked once per request. */
 export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // The sign-in is signed by Supabase and checked here, without asking it. The
+  // staff row is still read each time, so a login switched off stops at once.
+  const id = (await supabase.auth.getClaims()).data?.claims.sub;
+  if (!id) return null;
 
   const { data } = await supabase
     .from("staff")
     .select("id, email, full_name, role, is_active")
-    .eq("id", user.id)
+    .eq("id", id)
     .maybeSingle();
   if (!data?.is_active) return null;
 
@@ -49,5 +51,9 @@ export async function requirePermission(permission: Permission): Promise<Current
 export async function authorize(permission: Permission) {
   const staff = await getCurrentStaff();
   if (!staff || !can(staff.role, permission)) return null;
+  // Whatever they are about to change, visitors are to see it: forgotten now,
+  // and again when done, in case a visit in between read the old answer.
+  forgetSite();
+  after(forgetSite);
   return { staff, supabase: await createClient() };
 }
