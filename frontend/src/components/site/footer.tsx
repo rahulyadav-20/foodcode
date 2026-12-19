@@ -29,9 +29,6 @@ export function Footer() {
             FOOD <span className="text-leaf">CODE</span>
           </p>
           <p className="mt-1 text-sm font-semibold tracking-[0.3em] uppercase">Code it. Crave it.</p>
-          <Link href="/admin" prefetch={false} className="mt-4 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
-            Staff sign in
-          </Link>
         </div>
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title}>

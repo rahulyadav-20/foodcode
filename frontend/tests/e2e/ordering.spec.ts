@@ -14,6 +14,7 @@ import {
   removeStaff,
   removeTables,
   serviceDb,
+  tempPhone,
   type TempStaff,
 } from "../../../backend/tests/support";
 import { signIn, stubPhotos, watchForErrors } from "./helpers";
@@ -38,9 +39,12 @@ async function staffPage(browser: Browser, member: TempStaff, path: string) {
   return page;
 }
 
+// Its own number, so orders from other tests do not fill its places in the queue.
+const GUEST = tempPhone().slice(3);
+
 async function fillContact(page: Page, name: string) {
   await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Mobile number").fill("98765 43210");
+  await page.getByLabel("Mobile number").fill(`${GUEST.slice(0, 5)} ${GUEST.slice(5)}`);
 }
 
 const placeButton = (page: Page) => page.getByRole("button", { name: /^Place order/ });

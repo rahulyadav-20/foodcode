@@ -10,6 +10,7 @@ import { withinRateLimit } from "@/lib/rate-limit";
 import { clientIp, requestOrigin } from "@/lib/request";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { webOrderSchema } from "@/lib/validation";
+import { orderQueueFull } from "@/lib/web-queue";
 
 export type PlaceResult =
   | { ok: true; token: string; orderNo: number; whatsapp: string | null }
@@ -36,6 +37,8 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
     (await withinRateLimit(`checkout:ip:${await clientIp()}`, 20, 600)) &&
     (await withinRateLimit(`checkout:phone:${order.phone}`, 8, 600));
   if (!allowed) return refuse("Too many orders in a short time. Please wait a few minutes.");
+  const full = await orderQueueFull(order.phone, order.key);
+  if (full) return refuse(full);
 
   // Only a delivery is ordered on WhatsApp.
   const viaWhatsapp = order.type === "delivery" && order.whatsapp;

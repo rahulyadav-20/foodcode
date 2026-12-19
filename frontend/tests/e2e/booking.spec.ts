@@ -12,6 +12,7 @@ import {
   removeStaff,
   removeTables,
   serviceDb,
+  tempPhone,
   type TempStaff,
 } from "../../../backend/tests/support";
 import { signIn, watchForErrors } from "./helpers";
@@ -29,7 +30,8 @@ const tableChoice = (page: Page, name: string) => page.getByRole("radio", { name
 async function fill(page: Page, table: string, guest: string) {
   await tableChoice(page, table).check();
   await page.getByLabel("Your name").fill(guest);
-  await page.getByLabel("Mobile number").fill("98765 43210");
+  // A number of its own, so other tests' bookings do not fill its places.
+  await page.getByLabel("Mobile number").fill(tempPhone().slice(3));
 }
 
 const bookings = async (tableId: string) => {

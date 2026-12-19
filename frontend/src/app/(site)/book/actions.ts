@@ -8,6 +8,7 @@ import { clientIp } from "@/lib/request";
 import { getFloor } from "@/lib/site/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slotSchema, webBookingSchema } from "@/lib/validation";
+import { bookingQueueFull } from "@/lib/web-queue";
 
 export type BookResult =
   | { ok: true; token: string }
@@ -37,6 +38,8 @@ export async function bookTable(input: unknown): Promise<BookResult> {
     (await withinRateLimit(`booking:ip:${await clientIp()}`, 10, 600)) &&
     (await withinRateLimit(`booking:phone:${booking.phone}`, 5, 600));
   if (!allowed) return { ok: false, message: TOO_MANY };
+  const full = await bookingQueueFull(booking.phone, booking.key);
+  if (full) return { ok: false, message: full };
 
   // The database checks the time, the seats and that the table is still free.
   const { data, error } = await createAdminClient().rpc("place_reservation", {

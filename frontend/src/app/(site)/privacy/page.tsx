@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         Visit page, it comes from Google, under Google’s own privacy policy.
       </p>
       <h2>Staff</h2>
-      <p>Restaurant staff sign in with an email address and password. Signing in uses cookies.</p>
+      <p>Restaurant staff sign in with an email address or mobile number and a password. Signing in uses cookies.</p>
       <h2>Changes</h2>
       <p>This page will be updated before any SMS or email service is connected.</p>
     </Policy>

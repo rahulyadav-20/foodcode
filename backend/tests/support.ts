@@ -190,7 +190,7 @@ export async function removeTables(ids: string[]) {
 }
 
 /** A website order for one real dish, made the way the server makes it. */
-export async function createWebOrder(customerName: string) {
+export async function createWebOrder(customerName: string, phone = "+919876543210") {
   const db = serviceDb();
   const dish = await db.from("menu_items").select("id").eq("slug", "chicken-lollipop").single();
   if (dish.error) throw new Error("The menu is not seeded. Run: npm run seed");
@@ -199,7 +199,7 @@ export async function createWebOrder(customerName: string) {
       idempotency_key: randomUUID(),
       type: "takeaway",
       name: customerName,
-      phone: "+919876543210",
+      phone,
     },
     p_lines: [{ type: "dish", id: dish.data.id, sizeId: null, addonIds: [], qty: 1 }],
   });

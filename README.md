@@ -351,6 +351,20 @@ All under **Admin → Discounts**, with the discount above.
   booking are listed, and every message ends with a link to stop. Nothing is
   sent by itself.
 
+## Protection against bots
+
+- One address may open 600 pages and send 90 forms a minute, and everyone
+  together 3000 requests; after that the answer is "Too many requests" (429).
+  Orders, bookings, coupons and sign-in have tighter limits of their own.
+- At most 3 website orders from one number and 25 in all can wait for staff, and
+  3 and 15 unconfirmed bookings. Past that the customer is asked to call. The
+  numbers are in [frontend/src/lib/web-queue.ts](frontend/src/lib/web-queue.ts).
+- Visitors cannot write to the database directly.
+
+A large attack (DDoS) cannot be stopped by the website itself: it has to be
+filtered before it arrives, by Cloudflare or the hosting company. Behind
+Cloudflare, set `CLIENT_IP_HEADER=cf-connecting-ip`.
+
 ## Attendance
 
 Staff press **Check in** and **Check out** under **Admin → Attendance**. The owner

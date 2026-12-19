@@ -2,9 +2,10 @@ import "server-only";
 
 import { headers } from "next/headers";
 
+import { addressFrom } from "@/lib/client-address";
+
 export async function clientIp(): Promise<string> {
-  const list = await headers();
-  return list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip") || "unknown";
+  return addressFrom(await headers());
 }
 
 /** The address people use to reach this site, for links sent out of it. */

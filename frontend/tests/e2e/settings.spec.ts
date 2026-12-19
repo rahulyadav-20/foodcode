@@ -48,7 +48,7 @@ test("the owner sets a WhatsApp number, and only delivery is ordered by WhatsApp
     await page.getByRole("button", { name: "Full ₹90: Veg Manchow Soup" }).click();
     await page.goto("/checkout");
     await page.getByLabel("Your name").fill(name);
-    await page.getByLabel("Mobile number").fill("9876543210");
+    await page.getByLabel("Mobile number").fill(tempPhone().slice(3));
     // Takeaway and the table are ordered on the website, not in a chat.
     await expect(page.getByRole("button", { name: /^Place order/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Order on WhatsApp" })).toHaveCount(0);
@@ -722,7 +722,7 @@ test("one discount with a limit, switched on by the owner, or a coupon that save
     await expect(page.getByTestId("discount-off").filter({ visible: true })).toHaveText("−₹30");
     await expect(total).toHaveText("₹160");
     await page.getByLabel("Your name").fill(name);
-    await page.getByLabel("Mobile number").fill("98765 43210");
+    await page.getByLabel("Mobile number").fill(tempPhone().slice(3));
     await page.getByRole("button", { name: "Place order · ₹160" }).click();
     await expect(page).toHaveURL(/\/order\/[0-9a-f-]{36}$/);
     const web = await db.from("orders").select("subtotal_paise, discount_paise, total_paise, coupon_code").eq("customer_name", name).single();

@@ -1,13 +1,11 @@
 "use client";
 
-import { createBrowserClient } from "@supabase/ssr";
 import { Bell, BellOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { publicEnv } from "@/lib/env";
-import type { Database } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/browser";
 
 const PREFERENCE = "fc-alert-sound";
 const ALERT = "flex min-h-11 items-center rounded-lg px-3 font-bold text-white max-sm:px-2 max-sm:text-sm";
@@ -66,7 +64,7 @@ export function LiveOrders({ watch }: { watch: "counter" | "kitchen" | "rider" }
   }, []);
 
   useEffect(() => {
-    const supabase = createBrowserClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseKey);
+    const supabase = createClient();
     let stopped = false;
     let seen: Set<string> | null = null;
     let lastPing: number | null = null;
