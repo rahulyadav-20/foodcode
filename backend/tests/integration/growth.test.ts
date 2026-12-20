@@ -7,11 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createTempDish,
+  createTempIngredient,
   createTempStaff,
   keepSettings,
   removeCoupons,
   removeCustomers,
   removeDishes,
+  removeIngredients,
   removeOrders,
   removeStaff,
   serviceDb,
@@ -33,6 +35,7 @@ let dish: { id: string; name: string };
 let restore: () => Promise<void>;
 const phones: string[] = [];
 const codes: string[] = [];
+const ingredients: string[] = [];
 
 const phone = () => {
   const made = tempPhone();
@@ -61,6 +64,7 @@ afterAll(async () => {
   await db.from("expenses").delete().like("note", `${PREFIX}%`);
   await db.from("campaigns").delete().like("title", `${PREFIX}%`);
   await removeCoupons(codes);
+  await removeIngredients(ingredients);
   await removeDishes([dish?.id].filter(Boolean));
   await removeCustomers(phones);
   await restore?.();
@@ -212,14 +216,18 @@ describe("reports", () => {
     by_day: { total_paise: number }[];
     dishes: { name: string; quantity: number; total_paise: number }[];
     expenses: { category: string; total_paise: number }[];
+    purchases_paise: number;
+    purchases_by_day: { day: string; bills: number; total_paise: number }[];
+    purchases: { day: string; name: string; unit: string; quantity: number; cost_paise: number }[];
     profit?: { profit_paise: number; expenses_paise: number; sales_paise: number; gst_paise: number; ingredients_paise: number; wastage_paise: number };
   };
   const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const report = async (member: TempStaff) => {
+  const report = async (member: TempStaff, channels?: string[]) => {
     const db = await signedInDb(member);
     return db.rpc("report", {
       p_from: `${today()}T00:00:00+05:30`,
       p_to: new Date(Date.now() + 1000).toISOString(),
+      p_channels: channels,
     });
   };
   const expenses = (data: Report) => data.expenses.reduce((sum, row) => sum + row.total_paise, 0);
@@ -240,12 +248,40 @@ describe("reports", () => {
     expect(after.by_day.reduce((sum, day) => sum + day.total_paise, 0)).toBe(after.sales.total_paise);
     expect(after.dishes.find((row) => row.name === dish.name)!.quantity).toBeGreaterThan(0);
     const p = after.profit!;
-    expect(p.profit_paise).toBe(p.sales_paise - p.gst_paise - p.ingredients_paise - p.wastage_paise - p.expenses_paise);
+    // Stock counts once, when it is bought: using it takes nothing more off.
+    expect(p.profit_paise).toBe(p.sales_paise - p.gst_paise - p.expenses_paise);
 
     const forManager = await report(manager);
     expect(forManager.error).toBeNull();
     expect((forManager.data as unknown as Report).profit).toBeUndefined();
     expect((await report(cashier)).error?.code).toBe("42501");
+  });
+
+  it("count inventory purchases as an expense, day by day, but not for one channel", async () => {
+    const before = (await report(owner)).data as unknown as Report;
+    const ingredient = await createTempIngredient();
+    ingredients.push(ingredient.id);
+    const bought = await (await signedInDb(keeper)).rpc("record_purchase", {
+      p_purchase: {
+        idempotency_key: randomUUID(),
+        bought_on: today(),
+        lines: [{ ingredient_id: ingredient.id, quantity: 5000, cost_paise: 40000 }],
+      },
+    });
+    expect(bought.error).toBeNull();
+    const after = (await report(owner)).data as unknown as Report;
+    const thatDay = (data: Report) => data.purchases_by_day.find((row) => row.day === today())!;
+
+    expect(after.purchases_paise - before.purchases_paise).toBe(40000);
+    expect(expenses(after) - expenses(before)).toBe(40000);
+    expect(after.expenses.find((row) => row.category === "Inventory purchases")!.total_paise).toBe(after.purchases_paise);
+    expect(before.profit!.profit_paise - after.profit!.profit_paise).toBe(40000);
+    expect(thatDay(after).total_paise - thatDay(before).total_paise).toBe(40000);
+    expect(thatDay(after).bills - thatDay(before).bills).toBe(1);
+    expect(after.purchases).toContainEqual({ day: today(), name: ingredient.name, unit: "kg", quantity: 5000, cost_paise: 40000 });
+
+    const one = (await report(owner, ["takeaway"])).data as unknown as Report;
+    expect([one.purchases, one.purchases_by_day, one.profit!.expenses_paise]).toEqual([[], [], 0]);
   });
 });
 

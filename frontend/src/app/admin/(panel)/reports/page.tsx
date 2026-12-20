@@ -14,7 +14,7 @@ import { isApp } from "@/lib/orders/status";
 import { CHANNEL_LABELS, CHANNELS, channelQuery, channelsFrom, toggleChannel, type Channel } from "@/lib/reports/channels";
 import { loadReport } from "@/lib/reports/load";
 import { growth, periodFor } from "@/lib/reports/periods";
-import { buildSheets, expenseTotal, profitName, type Cell, type Column } from "@/lib/reports/report";
+import { buildSheets, expenseTotal, profitName, purchasesByItem, type Cell, type Column, type Report } from "@/lib/reports/report";
 import { createClient } from "@/lib/supabase/server";
 import { TONE, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,60 @@ function Figure({
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+/** Inventory purchases day by day, and what the money went on. */
+function Purchases({ report }: { report: Report }) {
+  const items = purchasesByItem(report);
+  const days = report.purchases_by_day.filter((row) => row.total_paise > 0);
+  const bills = days.reduce((total, row) => total + row.bills, 0);
+  const biggest = days.toSorted((a, b) => b.total_paise - a.total_paise)[0];
+  const facts = [
+    ["Bought for", formatPaise(report.purchases_paise), `${bills} ${bills === 1 ? "bill" : "bills"}`],
+    ["On an average day", formatPaise(Math.round(report.purchases_paise / (report.purchases_by_day.length || 1))), `over ${report.purchases_by_day.length} ${report.purchases_by_day.length === 1 ? "day" : "days"}`],
+    ["Most spent on", items[0]?.name ?? "–", items[0] ? formatPaise(items[0].cost_paise) : "Nothing bought"],
+    ["Biggest day", biggest ? dayLabel(biggest.day) : "–", biggest ? formatPaise(biggest.total_paise) : "Nothing bought"],
+  ];
+  return (
+    <section aria-label="Inventory purchases">
+      <Card className={cn(TONE.orange, "border-t-4 border-tone")}>
+        <CardContent className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-heading font-extrabold">
+              <ArtIcon art="packageBox" size={40} />
+              Inventory purchases by day
+            </h2>
+            <Link href="/admin/inventory/purchases" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+              Add a purchase
+            </Link>
+          </div>
+          {bills === 0 ? (
+            <p className="py-6 text-center text-muted-foreground">Nothing was bought in this period.</p>
+          ) : (
+            <>
+              <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                {facts.map(([label, value, note]) => (
+                  <div key={label} className="rounded-xl border p-3">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd>
+                      <p className="font-heading text-xl font-extrabold break-words">{value}</p>
+                      <p className="text-sm text-muted-foreground">{note}</p>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <SalesChart
+                color="var(--hue-orange)"
+                what="Bought"
+                label="Chart of inventory purchases by day"
+                data={report.purchases_by_day.map((row) => ({ name: dayLabel(row.day), paise: row.total_paise }))}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 }
 
@@ -140,6 +194,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           <Figure tone="good" art="scooter" label="After delivery apps" value={formatPaise(current.sales.received_paise)} now={current.sales.received_paise} before={previous.sales.received_paise} />
         ) : null}
         {current.filtered ? null : (
+          <Figure tone="orange" art="packageBox" label="Inventory purchases" value={formatPaise(current.purchases_paise)} now={current.purchases_paise} before={previous.purchases_paise} good="down" />
+        )}
+        {current.filtered ? null : (
           <Figure tone="orange" art="moneyWings" label="Expenses" value={formatPaise(expenseTotal(current))} now={expenseTotal(current)} before={expenseTotal(previous)} good="down" />
         )}
         {current.profit && previous.profit ? (
@@ -154,11 +211,17 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 
       {current.profit ? (
         <p className="text-sm text-muted-foreground">
-          {profitName(current)} is sales, less GST, delivery app fees, ingredients used, wasted stock
-          {current.filtered ? " and refunds." : ", expenses and refunds."}
-          {current.profit.cost_missing ? " Some ingredients used were never entered as bought, so their cost is not counted." : ""}
+          {profitName(current)} is sales, less GST, delivery app fees,{" "}
+          {current.filtered ? "ingredients used, wasted stock" : "expenses"} and refunds.
+          {current.filtered
+            ? current.profit.cost_missing
+              ? " Some ingredients used were never entered as bought, so their cost is not counted."
+              : ""
+            : " Expenses include inventory purchases, counted on the day you buy. A big shopping day can show a loss."}
         </p>
       ) : null}
+
+      {current.filtered ? null : <Purchases report={current} />}
 
       <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2">
         {current.channels.length > 1 ? (
@@ -196,7 +259,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       </section>
 
       {sheets.map((sheet) => (
-        <details key={sheet.name} className="rounded-xl border" open={["Summary", "Sales by channel", "Delivery apps", "Dishes"].includes(sheet.name)}>
+        <details key={sheet.name} className="rounded-xl border" open={["Summary", "Sales by channel", "Delivery apps", "Dishes", "Purchases by day", "Purchases by item"].includes(sheet.name)}>
           <summary className="min-h-11 cursor-pointer p-3 font-heading font-extrabold">{sheet.name}</summary>
           {sheet.rows.length === 0 ? (
             <p className="px-3 pb-3 text-muted-foreground">Nothing in this period.</p>

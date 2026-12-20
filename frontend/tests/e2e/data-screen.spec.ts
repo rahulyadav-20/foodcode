@@ -67,7 +67,11 @@ test("the owner looks at, edits, deletes and queries the data", async ({ page })
 
     await page.goto("/admin/data/staff");
     await expect(page.getByText("This table can only be looked at.")).toBeVisible();
-    await page.getByRole("link", { name: "Open" }).first().click();
+    // Another test may delete a staff row at any moment, so open this test's own.
+    await page.getByRole("textbox", { name: "Search this table" }).fill(owner.name);
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("1 row", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Open" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "One row of staff" })).toBeVisible();
     await expect(page.locator("dl")).toContainText("email");
     await expect(page.getByRole("button", { name: "Delete row" })).toHaveCount(0);

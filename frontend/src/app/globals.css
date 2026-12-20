@@ -2,7 +2,20 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/*
+ * Dark follows the computer, unless staff have chosen a white or a dark screen
+ * with the button in the admin panel. The choice is marked on <html>.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-look="white"]), :root:not([data-look="white"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-look="dark"], [data-look="dark"] *) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -64,8 +77,8 @@
   --radius: 0.75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --background: #170b09;
     --foreground: #f7ece6;
     --card: #24120f;
@@ -106,8 +119,8 @@
   --state-quiet: #9a857c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --hue-blue: #338ced;
     --hue-orange: #e76624;
     --hue-aqua: #00a888;
@@ -168,9 +181,9 @@
   background-color: var(--background);
 }
 
-@media (prefers-color-scheme: dark) {
-  .admin-shell,
-  [data-slot="alert-dialog-content"] {
+.admin-shell,
+[data-slot="alert-dialog-content"] {
+  @variant dark {
     --background: #0e131c;
     --card: #171e2b;
     --popover: #171e2b;
@@ -180,8 +193,10 @@
     --secondary: #202939;
     --muted-foreground: #a8b4c8;
   }
+}
 
-  .admin-shell {
+.admin-shell {
+  @variant dark {
     --lift: 0 12px 28px -18px rgb(0 0 0 / 0.8);
   }
 }

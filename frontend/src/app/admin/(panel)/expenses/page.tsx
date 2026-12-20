@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { ConfirmAction } from "@/components/admin/confirm-action";
@@ -20,15 +21,21 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/admin/e
   const period = periodFor((await searchParams).period);
   const supabase = await createClient();
   const today = businessDate();
-  const { data, error } = await supabase
-    .from("expenses")
-    .select("id, spent_on, category, amount_paise, note, created_at")
-    .gte("spent_on", businessDate(periodRange(period.days).from))
-    .lte("spent_on", today)
-    .order("spent_on", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) throw new Error("Expenses could not be read.");
-  const total = data.reduce((sum, row) => sum + row.amount_paise, 0);
+  const first = businessDate(periodRange(period.days).from);
+  const [{ data, error }, purchases] = await Promise.all([
+    supabase
+      .from("expenses")
+      .select("id, spent_on, category, amount_paise, note, created_at")
+      .gte("spent_on", first)
+      .lte("spent_on", today)
+      .order("spent_on", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("purchases").select("total_paise").gte("bought_on", first).lte("bought_on", today),
+  ]);
+  if (error || purchases.error) throw new Error("Expenses could not be read.");
+  // What was bought for stock is an expense too, entered on its own screen.
+  const bought = purchases.data.reduce((sum, row) => sum + row.total_paise, 0);
+  const total = bought + data.reduce((sum, row) => sum + row.amount_paise, 0);
   const latest = data.map((row) => row.created_at).sort().at(-1) ?? "";
 
   return (
@@ -54,7 +61,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/admin/e
             <FormMessage className="sm:col-span-5" />
           </ActionForm>
           <p className="mt-2 text-sm text-muted-foreground">
-            Ingredients you buy go under Inventory → Purchases, not here, so they are not counted twice.
+            Ingredients you buy go under Inventory → Purchases, not here. They are added to your expenses by themselves.
           </p>
         </CardContent>
       </Card>
@@ -66,7 +73,16 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/admin/e
           {formatPaise(total)}
         </span>
       </p>
-      {data.length === 0 ? <p className="text-muted-foreground">No expenses in this period.</p> : null}
+      <p data-testid="purchase-total" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+        <span>
+          <span className="font-semibold">Inventory purchases</span>
+          <Link href="/admin/inventory/purchases" className="block text-sm underline underline-offset-4">
+            {purchases.data.length ? "See what was bought" : "Add a purchase"}
+          </Link>
+        </span>
+        <span className="font-bold tabular-nums">{formatPaise(bought)}</span>
+      </p>
+      {data.length === 0 ? <p className="text-muted-foreground">No other expenses in this period.</p> : null}
       <ul className="divide-y rounded-xl border empty:hidden">
         {data.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 p-3">

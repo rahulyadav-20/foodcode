@@ -63,8 +63,20 @@ const report: Report = {
   not_sold: ["Egg <Rice> & more"],
   ingredients: [{ name: "Rice", unit: "kg", quantity: 1500, cost_paise: 12000, cost_missing: false }],
   wastage: [],
-  purchases_paise: 0,
-  expenses: [{ category: "Gas", total_paise: 5000 }],
+  purchases_paise: 9000,
+  purchases_by_day: [
+    { day: "2026-12-18", bills: 0, total_paise: 0 },
+    { day: "2026-12-19", bills: 2, total_paise: 9000 },
+  ],
+  purchases: [
+    { day: "2026-12-19", name: "Rice", unit: "kg", quantity: 2000, cost_paise: 6000 },
+    { day: "2026-12-18", name: "Rice", unit: "kg", quantity: 1000, cost_paise: 3600 },
+    { day: "2026-12-19", name: "Egg", unit: "piece", quantity: 12, cost_paise: 8400 },
+  ],
+  expenses: [
+    { category: "Inventory purchases", total_paise: 9000 },
+    { category: "Gas", total_paise: 5000 },
+  ],
   cancelled: { orders: 0, total_paise: 0, reasons: [] },
   prep: { orders: 0, minutes: null },
   bookings: { total: 0, came: 0, no_show: 0, cancelled: 0 },
@@ -79,8 +91,8 @@ const report: Report = {
     gst_paise: 1431,
     ingredients_paise: 12000,
     wastage_paise: 0,
-    expenses_paise: 5000,
-    profit_paise: 11619,
+    expenses_paise: 14000,
+    profit_paise: 14619,
     cost_missing: false,
   },
 };
@@ -105,9 +117,20 @@ describe("report files", () => {
   it("shows the same totals in every form", () => {
     const summary = sheets[0];
     expect(summary.rows.find((row) => row[0] === "Sales")).toEqual(["Sales", 30050, 2]);
-    expect(summary.rows.find((row) => row[0] === "Profit")).toEqual(["Profit", 11619, null]);
+    expect(summary.rows.find((row) => row[0] === "Profit")).toEqual(["Profit", 14619, null]);
     expect(toCsv(sheets)).toContain("Sales,300.5,2");
     expect(sheets.find((sheet) => sheet.name === "Ingredients used")!.rows).toEqual([["Rice", 1.5, "kg", 12000]]);
+  });
+
+  it("counts inventory purchases among the expenses, and adds them up by item", () => {
+    const amount = (name: string) => sheets[0].rows.find((row) => row[0] === name)![1];
+    expect([amount("Inventory purchases"), amount("Other expenses"), amount("Expenses")]).toEqual([9000, 5000, 14000]);
+    // Dearest first: 3 kg of rice at 32 rupees a kilo, after 12 eggs at 7 rupees each.
+    expect(sheets.find((sheet) => sheet.name === "Purchases by item")!.rows).toEqual([
+      ["Rice", 3, "kg", 9600, 3200],
+      ["Egg", 12, "pcs", 8400, 700],
+    ]);
+    expect(sheets.find((sheet) => sheet.name === "Purchases by day")!.rows[1]).toEqual(["2026-12-19", 2, 9000]);
   });
 
   it("names delivery app sales apart from counter and website ones", () => {
@@ -146,6 +169,7 @@ describe("report files", () => {
 
     const some = buildSheets({ ...report, filtered: true, channels: [swiggy] });
     expect(some.map((sheet) => sheet.name)).not.toContain("Expenses");
+    expect(some.map((sheet) => sheet.name).filter((name) => name.startsWith("Purchases "))).toEqual([]);
     expect(some.map((sheet) => sheet.name)).not.toContain("Attendance");
     const names = some[0].rows.map((row) => row[0]);
     expect(names).not.toContain("Expenses");

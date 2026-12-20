@@ -23,6 +23,8 @@ export type ChannelRow = {
   unknown: number;
 };
 
+type Purchase = { day: string; name: string; unit: Unit; quantity: number; cost_paise: number };
+
 export type Report = {
   /** True when only some channels were asked for. */
   filtered: boolean;
@@ -43,7 +45,11 @@ export type Report = {
   not_sold: string[];
   ingredients: Usage[];
   wastage: Usage[];
+  /** Inventory purchases. They are also one of the expenses. */
   purchases_paise: number;
+  purchases_by_day: { day: string; bills: number; total_paise: number }[];
+  /** What was bought on each day. Quantities are in grams, millilitres or pieces. */
+  purchases: Purchase[];
   expenses: { category: string; total_paise: number }[];
   cancelled: { orders: number; total_paise: number; reasons: { status: string; reason: string; orders: number }[] };
   prep: { orders: number; minutes: number | null };
@@ -84,6 +90,18 @@ export const profitName = (report: Report) => (report.filtered ? "Left after foo
 
 export const expenseTotal = (report: Report) => report.expenses.reduce((sum, row) => sum + row.total_paise, 0);
 
+/** Each thing bought in the period: how much, what it cost, and the price of one kg, litre or piece. */
+export function purchasesByItem(report: Report) {
+  const items = new Map<string, { name: string; unit: Unit; quantity: number; cost_paise: number }>();
+  for (const { name, unit, quantity, cost_paise } of report.purchases) {
+    const item = items.get(name) ?? { name, unit, quantity: 0, cost_paise: 0 };
+    items.set(name, { name, unit, quantity: item.quantity + quantity, cost_paise: item.cost_paise + cost_paise });
+  }
+  return [...items.values()]
+    .map((item) => ({ ...item, price_paise: Math.round((item.cost_paise / item.quantity) * UNITS[item.unit].factor) }))
+    .sort((a, b) => b.cost_paise - a.cost_paise || a.name.localeCompare(b.name));
+}
+
 const sum = (rows: { cost_paise: number }[]) => rows.reduce((total, row) => total + row.cost_paise, 0);
 
 const usageSheet = (name: string, rows: Usage[]): Sheet => ({
@@ -107,11 +125,12 @@ export function buildSheets(report: Report): Sheet[] {
       ["Discounts given", report.sales.discount_paise, null],
       ["Ingredients used", sum(report.ingredients), null],
       ["Wasted stock", sum(report.wastage), null],
+      ["Inventory purchases", report.purchases_paise, null],
+      ["Other expenses", expenseTotal(report) - report.purchases_paise, null],
       ["Expenses", expenseTotal(report), null],
       ["Received in cash", report.money.cash_paise, null],
       ["Received by UPI", report.money.upi_paise, null],
       ["Refunds given", report.money.refunds_paise, null],
-      ["Stock bought", report.purchases_paise, null],
       ["Rejected and cancelled orders", report.cancelled.total_paise, report.cancelled.orders],
       ["Bookings", null, report.bookings.total],
       ["Guests who came", null, report.bookings.came],
@@ -127,7 +146,7 @@ export function buildSheets(report: Report): Sheet[] {
   };
   // These belong to the whole restaurant, not to any one channel.
   if (report.filtered) {
-    const whole = ["Expenses", "Stock bought", "Bookings", "Guests who came", "No-shows"];
+    const whole = ["Inventory purchases", "Other expenses", "Expenses", "Bookings", "Guests who came", "No-shows"];
     summary.rows = summary.rows.filter((row) => !whole.includes(String(row[0])));
   }
   if (report.profit) {
@@ -199,6 +218,21 @@ export function buildSheets(report: Report): Sheet[] {
         ...report.not_sold.map((name): Cell[] => [name, 0, 0]),
       ],
     },
+    {
+      name: "Purchases by day",
+      columns: [text("Day"), count("Bills"), money("Bought for")],
+      rows: report.purchases_by_day.map((row) => [row.day, row.bills, row.total_paise]),
+    },
+    {
+      name: "Purchases by item",
+      columns: [text("Item"), count("Quantity"), text("Unit"), money("Bought for"), money("Price of one")],
+      rows: purchasesByItem(report).map((row) => [row.name, row.quantity / UNITS[row.unit].factor, UNITS[row.unit].big, row.cost_paise, row.price_paise]),
+    },
+    {
+      name: "Purchases in detail",
+      columns: [text("Day"), text("Item"), count("Quantity"), text("Unit"), money("Bought for")],
+      rows: report.purchases.map((row) => [row.day, row.name, row.quantity / UNITS[row.unit].factor, UNITS[row.unit].big, row.cost_paise]),
+    },
     usageSheet("Ingredients used", report.ingredients),
     usageSheet("Wastage", report.wastage),
     {
@@ -222,5 +256,5 @@ export function buildSheets(report: Report): Sheet[] {
       rows: report.attendance.map((row) => [row.name, row.shifts, Math.round((row.minutes / 60) * 100) / 100]),
     },
   ];
-  return report.filtered ? sheets.filter((sheet) => sheet.name !== "Expenses" && sheet.name !== "Attendance") : sheets;
+  return report.filtered ? sheets.filter((sheet) => !/^(Expenses|Attendance|Purchases )/.test(sheet.name)) : sheets;
 }

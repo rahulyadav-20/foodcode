@@ -49,6 +49,16 @@ test("stock goes up with purchases and down with orders, wastage and counts", as
     await page.getByRole("button", { name: "Save purchase" }).click();
     await expect(page.getByText("Purchase saved and stock added.")).toBeVisible();
 
+    // What was bought is an expense at once, and the report shows it by day.
+    await page.goto("/admin/expenses?period=1d");
+    await expect(page.getByTestId("purchase-total")).toContainText("₹200");
+    await expect(page.getByTestId("expense-total")).toContainText("₹200");
+    await page.goto("/admin/reports?period=1d");
+    await expect(page.getByRole("region", { name: "Inventory purchases" })).toContainText(rice);
+    const bought = page.getByRole("table", { name: "Purchases by item" }).getByRole("row").filter({ hasText: rice });
+    await expect(bought).toContainText("₹200");
+    await expect(bought).toContainText("₹100");
+
     await page.goto(`/admin/inventory/recipes/${dish.id}`);
     await page.getByLabel(`${rice}, One plate, in g`).fill("200");
     await page.getByRole("button", { name: "Save recipe" }).click();

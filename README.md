@@ -372,14 +372,18 @@ computer, so print after the site is live.
 
 **Sell out by itself** (off at first) marks a dish sold out when there is not
 enough stock for one plate. **Admin → Expenses** holds rent, gas, salaries and
-other costs.
+other costs. Purchases count there too, without typing them again.
+
+The staff screens can be white or dark. They follow the computer until
+**White screen** or **Dark screen** at the top is pressed, and that device keeps
+the choice.
 
 ## Reports
 
 **Admin → Reports** shows **1D, 3D, 7D and 30D**, each compared with the same
 stretch just before. It covers sales by channel, day, hour and order type, each
-delivery app's deductions, dishes, ingredients, wastage, expenses, cancellations,
-bookings, coupons and attendance. **Excel** and **CSV** download the same figures
+delivery app's deductions, dishes, ingredients, wastage, inventory purchases (by
+day and by item), expenses, cancellations, bookings, coupons and attendance. **Excel** and **CSV** download the same figures
 as the screen.
 
 Under the period, choose **All orders** or any mix of **Dine-in, Takeaway,
@@ -388,10 +392,12 @@ the apps'. For a choice of channels, expenses, purchases, bookings and attendanc
 are left out, because they belong to the whole restaurant.
 
 - A sale counts when **Payment received** is pressed.
-- Profit is sales, less refunds, GST, delivery app deductions, ingredients used,
-  wasted stock and expenses. It is only as good as what has been entered: an
-  ingredient never entered as bought has no cost. Only the owner sees it. For a
-  choice of channels it is called "Left after food and app fees".
+- Profit is sales, less refunds, GST, delivery app deductions and expenses.
+  Expenses include inventory purchases, counted on the day they are bought, so a
+  big shopping day can show a loss. Only the owner sees profit. For a choice of
+  channels it is called "Left after food and app fees", and takes off the
+  ingredients those orders used instead: an ingredient never entered as bought
+  has no cost there.
 
 ## Coupons, points, feedback and campaigns
 

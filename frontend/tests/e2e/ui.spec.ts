@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 
 import { createTempStaff, createWebOrder, removeOrders, removeStaff, serviceDb } from "../../../backend/tests/support";
-import { signIn, stubPhotos } from "./helpers";
+import { signIn, stubPhotos, watchForErrors } from "./helpers";
 
 const PHONE = { width: 360, height: 740 };
 
@@ -78,6 +78,34 @@ test("an order moves from New to Cooking to Ready", async ({ page }) => {
     await expect(inColumn("Ready")).toBeVisible();
   } finally {
     await removeOrders(name);
+    await removeStaff([owner]);
+  }
+});
+
+test("staff can have a white or a dark screen, whatever the computer is set to", async ({ page }) => {
+  const owner = await createTempStaff("owner");
+  try {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(page, owner);
+    const errors = watchForErrors(page);
+    // The sign-in screen stays loaded, out of sight, behind this one.
+    const paper = () => page.locator(".admin-shell:visible").evaluate((shell) => getComputedStyle(shell).backgroundColor);
+    const [white, dark] = ["rgb(255, 255, 255)", "rgb(14, 19, 28)"];
+    expect(await paper()).toBe(dark);
+
+    await page.getByRole("button", { name: "White screen" }).click();
+    expect(await paper()).toBe(white);
+    // Kept on this device.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Dark screen" })).toBeVisible();
+    expect(await paper()).toBe(white);
+
+    // And the other way round, on a computer set to light.
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.getByRole("button", { name: "Dark screen" }).click();
+    expect(await paper()).toBe(dark);
+    expect(errors).toEqual([]);
+  } finally {
     await removeStaff([owner]);
   }
 });

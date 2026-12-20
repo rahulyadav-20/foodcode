@@ -8,6 +8,8 @@ How to use the staff screens. Read the part for your job, and "Everyone" first.
   mobile number and your password. After 5 wrong tries, wait 15 minutes.
 - **Attendance → Check in** when you start, **Check out** when you finish.
 - **Sign out** on a phone or computer that others use.
+- Press **White screen** or **Dark screen** at the top (a sun or a moon on a
+  phone) to change the colours. Each phone or computer keeps its own choice.
 - Never share your password. If you forget it, ask the owner.
 - Our day ends at **3 in the morning**. An order paid at 1 am belongs to the
   evening before.

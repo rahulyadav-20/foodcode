@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdminBar, AdminSidebar, ScreenTone } from "@/components/admin/admin-nav";
 import { ArtIcon } from "@/components/admin/art-icon";
 import { LiveOrders } from "@/components/admin/live-orders";
+import { LookSwitch } from "@/components/admin/look-switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { menuFor } from "@/lib/auth/menu";
@@ -25,16 +26,17 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin-shell">
       <header className="admin-glass border-b print:hidden">
-        <div className="mx-auto flex max-w-7xl items-center gap-x-4 px-4 py-2">
+        <div className="mx-auto flex max-w-7xl items-center gap-x-2 px-4 py-2 sm:gap-x-4">
           <p className="flex shrink-0 items-center gap-2 font-heading text-lg font-extrabold">
             <ArtIcon art="cooking" size={40} />
             {/* On a narrow phone the picture stands for the name, to leave room for yours. */}
-            <span className="max-[24rem]:sr-only">FOOD CODE</span>
+            <span className="max-[28rem]:sr-only">FOOD CODE</span>
           </p>
           <p className="min-w-0 flex-1 truncate text-right text-sm font-semibold">
             {staff.fullName}{" "}
             <span className="rounded-full border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{ROLE_LABELS[staff.role]}</span>
           </p>
+          <LookSwitch />
           <form action={signOut}>
             <Button type="submit" variant="outline" size="sm">
               Sign out
