@@ -36,6 +36,7 @@ test("stock goes up with purchases and down with orders, wastage and counts", as
     const errors = watchForErrors(page);
 
     await page.goto("/admin/inventory");
+    await page.getByText("New ingredient", { exact: true }).click();
     await page.getByLabel("Ingredient name").fill(rice);
     await page.getByLabel("Warn when down to").fill("1");
     await page.getByRole("button", { name: "Add ingredient" }).click();
@@ -115,6 +116,7 @@ test("an expense is added and removed", async ({ page }) => {
     await signIn(page, owner);
     const errors = watchForErrors(page);
     await page.goto("/admin/expenses?period=1d");
+    await page.getByText("New expense", { exact: true }).click();
     await page.getByLabel("Category").selectOption("Gas");
     await page.getByLabel("Amount in ₹").fill("850");
     await page.getByLabel("Note").fill(note);

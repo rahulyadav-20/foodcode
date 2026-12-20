@@ -1,7 +1,8 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { FilterBox, Filterable } from "@/components/admin/filter";
+import { FilterBox, Filterable, FilterSection } from "@/components/admin/filter";
 import { SoldOutToggle } from "@/components/admin/sold-out-toggle";
 import { Thumb } from "@/components/admin/thumb";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,7 @@ export default async function MenuPage() {
   if (error) throw new Error("The menu could not be read.");
 
   const total = categories.reduce((sum, category) => sum + category.menu_items.length, 0);
+  const withDishes = categories.filter((category) => category.menu_items.length > 0);
 
   return (
     <>
@@ -45,61 +47,56 @@ export default async function MenuPage() {
         </p>
       ) : null}
 
-      <FilterBox label="Search dishes" names={categories.flatMap((category) => category.menu_items.map((dish) => dish.name))}>
-        {categories
-          .filter((category) => category.menu_items.length > 0)
-          .map((category) => (
-            <Filterable key={category.id} names={category.menu_items.map((dish) => dish.name)}>
-              <section className="flex flex-col gap-2">
-                <h2 className="font-heading text-lg font-semibold">
-                  {category.name}
-                  {category.is_active ? null : (
-                    <Badge variant="outline" className="ml-2">
-                      Hidden category
-                    </Badge>
-                  )}
-                </h2>
-                <ul className="divide-y rounded-xl border">
-                  {category.menu_items.map((dish) => (
-                    <Filterable key={dish.id} names={[dish.name]}>
-                      <li className="flex flex-wrap items-center gap-3 p-3">
-                        <Thumb name={dish.name} photoPath={dish.photo_path} art={dish.art} />
-                        <div className="min-w-40 flex-1">
-                          <p className="font-semibold">{dish.name}</p>
-                          <p className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-semibold">{priceLabel(dish.price_paise, dish.item_options)}</span>
-                            <span className="flex items-center gap-1 text-muted-foreground">
-                              <span aria-hidden="true" className="contents">
-                                <VegMark diet={dish.diet === "veg" ? "veg" : "non_veg"} />
-                              </span>
-                              {dish.diet === "veg" ? "Veg" : "Non-veg"}
+      <FilterBox
+        label="Search dishes"
+        names={categories.flatMap((category) => category.menu_items.map((dish) => dish.name))}
+        sections={withDishes.map(({ id, name }) => ({ id, name }))}
+      >
+        {withDishes.map((category) => (
+          <FilterSection key={category.id} id={category.id} names={category.menu_items.map((dish) => dish.name)}>
+            <section className="flex flex-col gap-2">
+              <h2 className="font-heading text-lg font-semibold">
+                {category.name}
+                {category.is_active ? null : (
+                  <Badge variant="outline" className="ml-2">
+                    Hidden category
+                  </Badge>
+                )}
+              </h2>
+              <ul className="divide-y rounded-xl border">
+                {category.menu_items.map((dish) => (
+                  <Filterable key={dish.id} names={[dish.name]}>
+                    <li className="flex items-center gap-2 p-2 sm:gap-3">
+                      {/* The dish itself opens its form, so a row stays one line. */}
+                      <Link
+                        href={`/admin/menu/${dish.id}`}
+                        aria-label={`Edit ${dish.name}`}
+                        aria-describedby={`about-${dish.id}`}
+                        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg hover:bg-muted sm:gap-3"
+                      >
+                        <Thumb name={dish.name} photoPath={dish.photo_path} art={dish.art} size={44} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block leading-snug font-semibold">{dish.name}</span>
+                          <span id={`about-${dish.id}`} className="flex flex-wrap items-center gap-x-2 text-sm">
+                            <span aria-hidden="true" className="contents">
+                              <VegMark diet={dish.diet === "veg" ? "veg" : "non_veg"} />
                             </span>
+                            <span className="sr-only">{dish.diet === "veg" ? "Veg" : "Non-veg"}</span>
+                            <span className="font-semibold">{priceLabel(dish.price_paise, dish.item_options)}</span>
                             {dish.is_sold_out ? <Badge variant="destructive">Sold out</Badge> : null}
                             {dish.is_active ? null : <Badge variant="outline">Hidden</Badge>}
-                          </p>
-                        </div>
-                        <div className="ml-auto flex flex-wrap items-start justify-end gap-2">
-                          <SoldOutToggle
-                            action={setDishSoldOut}
-                            id={dish.id}
-                            name={dish.name}
-                            soldOut={dish.is_sold_out}
-                          />
-                          <Link
-                            href={`/admin/menu/${dish.id}`}
-                            className={buttonVariants({ variant: "secondary", size: "sm" })}
-                            aria-label={`Edit ${dish.name}`}
-                          >
-                            Edit
-                          </Link>
-                        </div>
-                      </li>
-                    </Filterable>
-                  ))}
-                </ul>
-              </section>
-            </Filterable>
-          ))}
+                          </span>
+                        </span>
+                        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
+                      </Link>
+                      <SoldOutToggle compact action={setDishSoldOut} id={dish.id} name={dish.name} soldOut={dish.is_sold_out} />
+                    </li>
+                  </Filterable>
+                ))}
+              </ul>
+            </section>
+          </FilterSection>
+        ))}
       </FilterBox>
     </>
   );

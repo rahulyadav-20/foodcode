@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { CheckboxField, SelectField, TextField } from "@/components/admin/fields";
+import { EditRow } from "@/components/admin/fold";
 import { PrintButton } from "@/components/admin/print-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,34 +66,55 @@ export default async function TablesPage() {
         </Alert>
       ) : null}
 
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid items-start gap-3 empty:hidden sm:grid-cols-2 print:gap-4">
         {tables.map((table) => (
-          <li key={table.id} data-table={table.name} className="flex flex-col gap-3 rounded-xl border p-3 print:break-inside-avoid">
-            <figure className={table.is_active ? "flex flex-col items-center gap-1 text-center" : "hidden"}>
-              <p className="hidden font-heading text-2xl font-extrabold print:block">FOOD CODE</p>
-              {/* A data: picture made here, so there is nothing for next/image to fetch. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={table.qr} alt={`QR code for ${table.name}`} width={220} height={220} className="rounded-lg bg-white" />
-              <figcaption>
-                <span className="block font-heading text-xl font-extrabold">{table.name}</span>
-                <span className="hidden print:block">Scan to see the menu and order</span>
-                <a className="block text-sm break-all underline print:hidden" href={table.url} target="_blank">
-                  {table.url}
-                </a>
-              </figcaption>
-            </figure>
-            {table.is_active ? null : <p className="font-semibold print:hidden">{table.name} is switched off.</p>}
-            <ActionForm action={updateTable} className="grid grid-cols-[2fr_1fr] gap-2 print:hidden">
-              <input type="hidden" name="id" value={table.id} />
-              <Fragment key={table.updated_at}>
-                <TextField label="Table name" name="name" maxLength={30} required defaultValue={table.name} />
-                <TextField label="Seats" name="seats" type="number" min={1} max={20} required defaultValue={table.seats} />
-                <Place x={table.floor_x} y={table.floor_y} />
-                <CheckboxField label="In use" name="isActive" defaultChecked={table.is_active} />
-              </Fragment>
-              <SubmitButton size="sm">Save</SubmitButton>
-              <FormMessage className="col-span-2" />
-            </ActionForm>
+          <li key={table.id} data-table={table.name} className="rounded-xl border p-3 print:break-inside-avoid">
+            {/* Only on paper. On the screen the code is inside the row, so the list stays short. */}
+            {table.is_active ? (
+              <figure className="hidden flex-col items-center gap-1 text-center print:flex">
+                <p className="font-heading text-2xl font-extrabold">FOOD CODE</p>
+                {/* A data: picture made here, so there is nothing for next/image to fetch. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={table.qr} alt={`QR code for ${table.name}`} width={220} height={220} className="rounded-lg bg-white" />
+                <figcaption>
+                  <span className="block font-heading text-xl font-extrabold">{table.name}</span>
+                  <span className="block">Scan to see the menu and order</span>
+                </figcaption>
+              </figure>
+            ) : null}
+            <div className="print:hidden">
+              <EditRow
+                label="Code and edit"
+                summary={
+                  <>
+                    <span className="block font-heading text-lg font-extrabold">{table.name}</span>
+                    <span className="block text-sm text-muted-foreground">{table.seats} seats</span>
+                    {table.is_active ? null : <span className="block font-semibold">{table.name} is switched off.</span>}
+                  </>
+                }
+              >
+                {table.is_active ? (
+                  <div className="flex flex-col items-center gap-1 text-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={table.qr} alt={`QR code for ${table.name}`} width={220} height={220} className="rounded-lg bg-white" />
+                    <a className="text-sm break-all underline" href={table.url} target="_blank">
+                      {table.url}
+                    </a>
+                  </div>
+                ) : null}
+                <ActionForm action={updateTable} className="grid grid-cols-[2fr_1fr] gap-2">
+                  <input type="hidden" name="id" value={table.id} />
+                  <Fragment key={table.updated_at}>
+                    <TextField label="Table name" name="name" maxLength={30} required defaultValue={table.name} />
+                    <TextField label="Seats" name="seats" type="number" min={1} max={20} required defaultValue={table.seats} />
+                    <Place x={table.floor_x} y={table.floor_y} />
+                    <CheckboxField label="In use" name="isActive" defaultChecked={table.is_active} />
+                  </Fragment>
+                  <SubmitButton size="sm">Save</SubmitButton>
+                  <FormMessage className="col-span-2" />
+                </ActionForm>
+              </EditRow>
+            </div>
           </li>
         ))}
       </ul>

@@ -54,29 +54,34 @@ export default async function BookingsPage() {
   const today = dateIST(current);
   const times = slotTimes((hoursRow.data?.value as Hours) ?? null);
   const floor = tables.data.map((table) => ({ ...table, x: table.floor_x, y: table.floor_y }));
+  const show = ({ title, empty, list }: (typeof sections)[number]) =>
+    list.length || empty ? (
+      <section key={title} aria-label={title} className="flex flex-col gap-3">
+        <h2 className="font-heading text-xl font-extrabold">
+          {title} {list.length ? <span className="text-muted-foreground">({list.length})</span> : null}
+        </h2>
+        {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
+        {list.map((booking) => (
+          <BookingCard key={booking.id} booking={booking} now={now} />
+        ))}
+      </section>
+    ) : null;
+  // Requests waiting for a yes come before the tables, while there are any.
+  const [toConfirm, ...rest] = sections;
 
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Bookings</h1>
+
+      {toConfirm.list.length ? show(toConfirm) : null}
 
       <section aria-label="Floor now" className="flex flex-col gap-3">
         <h2 className="font-heading text-xl font-extrabold">Floor now</h2>
         <LiveFloor tables={floor} sessions={sessions.data as Session[]} bookings={bookings} now={now} />
       </section>
 
-      {sections.map(({ title, empty, list }) =>
-        list.length || empty ? (
-          <section key={title} aria-label={title} className="flex flex-col gap-3">
-            <h2 className="font-heading text-xl font-extrabold">
-              {title} {list.length ? <span className="text-muted-foreground">({list.length})</span> : null}
-            </h2>
-            {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
-            {list.map((booking) => (
-              <BookingCard key={booking.id} booking={booking} now={now} />
-            ))}
-          </section>
-        ) : null,
-      )}
+      {toConfirm.list.length ? null : show(toConfirm)}
+      {rest.map(show)}
 
       <Card>
         <CardHeader>

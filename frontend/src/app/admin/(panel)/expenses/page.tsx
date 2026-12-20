@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { ConfirmAction } from "@/components/admin/confirm-action";
 import { SelectField, TextField } from "@/components/admin/fields";
+import { AddPanel } from "@/components/admin/fold";
 import { PeriodTabs } from "@/components/admin/sub-nav";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
 import { EXPENSE_CATEGORIES } from "@/lib/inventory";
 import { formatPaise } from "@/lib/money";
@@ -41,30 +41,25 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/admin/e
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Expenses</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>Add expense</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={addExpense} resetOnSuccess className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_2fr_auto] sm:items-end">
-            {/* A new key after each saved expense: a double tap adds it once. */}
-            <input key={`${latest}:${data.length}`} type="hidden" name="key" defaultValue={crypto.randomUUID()} />
-            <TextField label="Date" name="spentOn" type="date" defaultValue={today} max={today} required />
-            <SelectField label="Category" name="category">
-              {EXPENSE_CATEGORIES.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </SelectField>
-            <TextField label="Amount in ₹" name="amount" inputMode="decimal" required />
-            <TextField label="Note" name="note" maxLength={200} />
-            <SubmitButton>Add expense</SubmitButton>
-            <FormMessage className="sm:col-span-5" />
-          </ActionForm>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Ingredients you buy go under Inventory → Purchases, not here. They are added to your expenses by themselves.
-          </p>
-        </CardContent>
-      </Card>
+      <AddPanel label="New expense" title="Add expense">
+        <ActionForm action={addExpense} resetOnSuccess className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_2fr_auto] sm:items-end">
+          {/* A new key after each saved expense: a double tap adds it once. */}
+          <input key={`${latest}:${data.length}`} type="hidden" name="key" defaultValue={crypto.randomUUID()} />
+          <TextField label="Date" name="spentOn" type="date" defaultValue={today} max={today} required />
+          <SelectField label="Category" name="category">
+            {EXPENSE_CATEGORIES.map((category) => (
+              <option key={category}>{category}</option>
+            ))}
+          </SelectField>
+          <TextField label="Amount in ₹" name="amount" inputMode="decimal" required />
+          <TextField label="Note" name="note" maxLength={200} />
+          <SubmitButton>Add expense</SubmitButton>
+          <FormMessage className="sm:col-span-5" />
+        </ActionForm>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Ingredients you buy go under Inventory → Purchases, not here. They are added to your expenses by themselves.
+        </p>
+      </AddPanel>
 
       <PeriodTabs path="/admin/expenses" current={period.key} />
       <p className="flex justify-between gap-3 text-lg font-bold">

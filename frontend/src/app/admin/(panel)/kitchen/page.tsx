@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ToneHeading } from "@/components/admin/tone";
 import { TONE } from "@/lib/tones";
@@ -7,6 +8,7 @@ import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action
 import { AllergyWarning } from "@/components/admin/allergy-warning";
 import { CookTimer } from "@/components/admin/cook-timer";
 import { Elapsed } from "@/components/admin/elapsed";
+import { can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
 import { APP_LABELS, TYPE_LABELS, type DeliveryApp, type OrderType } from "@/lib/orders/status";
 import { createClient } from "@/lib/supabase/server";
@@ -39,16 +41,31 @@ const COLUMNS = [
 ] as const;
 
 export default async function KitchenPage() {
-  await requirePermission("viewKitchen");
+  const staff = await requirePermission("viewKitchen");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("kitchen_orders");
-  if (error) throw new Error("The kitchen orders could not be read.");
+  const [{ data, error }, unaccepted] = await Promise.all([
+    supabase.rpc("kitchen_orders"),
+    // Only for someone who can accept them: a cook is not shown orders until they are.
+    can(staff.role, "manageOrders")
+      ? supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["waiting", "payment_pending"])
+      : null,
+  ]);
+  if (error || unaccepted?.error) throw new Error("The kitchen orders could not be read.");
   const orders = data as unknown as KitchenOrder[];
+  const waiting = unaccepted?.count ?? 0;
 
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Kitchen</h1>
-      {orders.length === 0 ? (
+      {waiting ? (
+        <Link href="/admin/orders" className={cn(TONE.critical, "tone-wash flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-tone p-3")}>
+          <span className="font-bold">
+            {waiting} {waiting === 1 ? "order is" : "orders are"} waiting to be accepted
+          </span>
+          <span className="font-semibold underline underline-offset-4">Open Orders</span>
+        </Link>
+      ) : null}
+      {orders.length === 0 && !waiting ? (
         <p className="rounded-xl border border-dashed p-8 text-center font-semibold">
           No orders to cook. New ones appear here by themselves.
         </p>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { ShopSwitches } from "@/components/admin/shop-switches";
+import { SetUpNote, ShopSwitches } from "@/components/admin/shop-switches";
 import { StatTile } from "@/components/admin/tone";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -173,12 +173,11 @@ export default async function OverviewPage() {
       ) : null}
 
       {missing.some(({ key }) => key === "upi_vpa") ? (
-        <Alert variant="destructive">
-          <AlertTitle>UPI payment is off</AlertTitle>
-          <AlertDescription>
-            No business UPI ID has been added, so customers cannot be asked to pay by UPI. The owner adds it under Settings.
-          </AlertDescription>
-        </Alert>
+        <SetUpNote name="UPI payment" tone="critical" text="UPI payment is off.">
+          <Link href="/admin/settings#set-upi" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            Add your UPI ID
+          </Link>
+        </SetUpNote>
       ) : null}
 
       {sales ? (
@@ -209,7 +208,7 @@ export default async function OverviewPage() {
 
       {staff.role === "cashier" ? (
         <p className="text-muted-foreground">
-          Take orders under Orders and POS, seat guests under Bookings, and count the drawer under Closing.
+          Take orders under Orders and Counter, seat guests under Bookings, and count the drawer under Closing.
         </p>
       ) : null}
 

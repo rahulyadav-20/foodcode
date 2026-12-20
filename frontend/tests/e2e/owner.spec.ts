@@ -159,6 +159,7 @@ test("the owner manages categories and feasts", async ({ page }) => {
     await addForm.getByRole("button", { name: "Add" }).click();
     const row = page.locator(`[data-category="${category}"]`);
     await expect(row).toBeVisible();
+    await row.getByText("Edit", { exact: true }).click();
     await row.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(row).toHaveCount(0);
@@ -237,7 +238,7 @@ test("the owner creates a cashier, who cannot manage the menu or staff", async (
     const cashierPage = await context.newPage();
     await signIn(cashierPage, cashier);
     await expect(cashierPage.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(
-      ["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"],
+      ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Attendance"],
     );
     for (const path of ["/admin/menu", "/admin/staff", "/admin/kitchen"]) {
       await cashierPage.goto(path);

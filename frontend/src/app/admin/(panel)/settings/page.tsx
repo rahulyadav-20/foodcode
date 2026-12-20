@@ -3,6 +3,7 @@ import { Fragment } from "react";
 
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { CheckboxField, SelectField, TextField } from "@/components/admin/fields";
+import { JumpBar } from "@/components/admin/jump-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ratesFrom } from "@/lib/app-payout";
 import { requirePermission } from "@/lib/auth/session";
@@ -45,8 +46,18 @@ export default async function SettingsPage() {
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Settings</h1>
+      <JumpBar
+        label="Parts of Settings"
+        parts={[
+          ["set-upi", "UPI"],
+          ["set-bills", "Bills"],
+          ["set-delivery", "Delivery"],
+          ["set-apps", "Apps"],
+          ["set-alerts", "Alerts"],
+        ]}
+      />
 
-      <Card>
+      <Card id="set-upi" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>Online payment (UPI)</CardTitle>
         </CardHeader>
@@ -67,7 +78,7 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="set-bills" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>Bills and GST</CardTitle>
         </CardHeader>
@@ -90,7 +101,7 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="set-delivery" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>Delivery</CardTitle>
         </CardHeader>
@@ -142,7 +153,7 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="set-apps" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>Delivery apps: what each one keeps</CardTitle>
         </CardHeader>
@@ -179,7 +190,7 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="set-alerts" className="scroll-mt-32">
         <CardHeader>
           <CardTitle>SMS and email alerts</CardTitle>
         </CardHeader>

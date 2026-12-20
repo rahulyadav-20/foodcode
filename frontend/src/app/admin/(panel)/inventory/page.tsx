@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { CheckboxField, SelectField, TextField } from "@/components/admin/fields";
+import { AddPanel } from "@/components/admin/fold";
 import { INVENTORY_LINKS, SubNav } from "@/components/admin/sub-nav";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,9 +46,26 @@ export default async function InventoryPage() {
         </div>
       ) : null}
 
+      <AddPanel label="New ingredient" title="Add ingredient">
+        <ActionForm action={saveIngredient} resetOnSuccess className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+          <TextField label="Ingredient name" name="name" maxLength={60} required />
+          <SelectField label="Measured in" name="unit">
+            {Object.entries(UNITS).map(([value, unit]) => (
+              <option key={value} value={value}>
+                {unit.label}
+              </option>
+            ))}
+          </SelectField>
+          <TextField label="Warn when down to" name="lowStock" inputMode="decimal" hint="In kg, litres or pieces." />
+          <input type="hidden" name="isActive" value="on" />
+          <SubmitButton>Add ingredient</SubmitButton>
+          <FormMessage className="sm:col-span-4" />
+        </ActionForm>
+      </AddPanel>
+
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-          No ingredients yet. Add the first one below, then record what you buy and what each dish needs.
+          No ingredients yet. Press New ingredient to add the first one, then record what you buy and what each dish needs.
         </p>
       ) : (
         <ul className="divide-y rounded-xl border">
@@ -81,27 +99,6 @@ export default async function InventoryPage() {
         </ul>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Add ingredient</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActionForm action={saveIngredient} resetOnSuccess className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
-            <TextField label="Ingredient name" name="name" maxLength={60} required />
-            <SelectField label="Measured in" name="unit">
-              {Object.entries(UNITS).map(([value, unit]) => (
-                <option key={value} value={value}>
-                  {unit.label}
-                </option>
-              ))}
-            </SelectField>
-            <TextField label="Warn when down to" name="lowStock" inputMode="decimal" hint="In kg, litres or pieces." />
-            <input type="hidden" name="isActive" value="on" />
-            <SubmitButton>Add ingredient</SubmitButton>
-            <FormMessage className="sm:col-span-4" />
-          </ActionForm>
-        </CardContent>
-      </Card>
 
       {can(staff.role, "manageWebsite") ? (
         <Card>

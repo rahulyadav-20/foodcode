@@ -135,7 +135,7 @@ There is no kitchen video, so that section shows a drawn, animated wok.
 4. At the counter, press **Payment received** and then **Complete**. An order
    cannot be completed until it is paid. Rejecting or cancelling needs a reason.
 
-**Admin → POS** bills walk-in, phone and table orders, with a discount if needed.
+**Admin → Counter** bills walk-in, phone and table orders, with a discount if needed.
 They go straight to the kitchen.
 
 The server works out every price, so a changed price from a browser is ignored,
@@ -181,7 +181,7 @@ While it is on:
 
 There is no automatic link: staff type each order in from the partner tablet.
 
-1. **Admin → POS**: add the dishes, then choose **Swiggy**, **Zomato** or
+1. **Admin → Counter**: add the dishes, then choose **Swiggy**, **Zomato** or
    **Toing**.
 2. Type the **order number** and the **Order value** shown in that app (what the
    customer paid, with GST).
@@ -348,7 +348,7 @@ the website shows the change on its next load. `npm run seed` only adds what is
 missing and never overwrites your changes.
 
 Dishes show simple drawings until you add photos. Under **Admin → Dishes**, press
-**Edit** on a dish. The **Photo** box is at the top: pick a picture, or take one
+a dish's name. The **Photo** box is at the top: pick a picture, or take one
 with the phone camera, then press **Upload photo**. JPEG, PNG and WebP work, and
 large pictures are made smaller first.
 
@@ -404,11 +404,11 @@ are left out, because they belong to the whole restaurant.
 All under **Admin → Discounts**, with the discount above.
 
 - **Coupons:** percent or rupees off, with a smallest bill, a use limit and
-  dates. Customers type the code at checkout; staff can type it in the POS. The
+  dates. Customers type the code at checkout; staff can type it at the Counter. The
   code box is shown only while some code can be used.
 - **Loyalty points:** **off until you turn them on**. The starting numbers
   (5 points for each ₹100, ₹1 a point, at least 50 to use) are examples to change.
-  Points are used at the counter. The POS needs a 6-digit code first, which staff
+  Points are used at the counter. The Counter screen needs a 6-digit code first, which staff
   send from their WhatsApp and the customer reads back. Staff can see that code:
   an SMS sent by the system would be safer, and needs an SMS provider.
 - **Feedback:** customers rate a completed order from their order link.
@@ -489,7 +489,7 @@ site is down.
 | ------------ | ---------------------------------------------------- |
 | Owner        | Everything, the Database screen included             |
 | Manager      | All but staff accounts, profit and the Database      |
-| Cashier      | Overview, orders, POS, bookings, customers, closing  |
+| Cashier      | Overview, orders, counter, bookings, customers, closing |
 | Kitchen      | Kitchen screen only: no prices or customer details   |
 | Store keeper | Inventory only                                       |
 | Delivery rider | Deliveries screen only                             |

@@ -150,3 +150,55 @@ test("on a phone, what matters is on the first screen", async ({ page }) => {
     await removeStaff([owner]);
   }
 });
+
+test("on a phone, staff have one top bar, a short dish list, and a kitchen that says what is waiting", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await stubPhotos(page);
+  const owner = await createTempStaff("owner");
+  const name = `E2E waiting ${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    await createWebOrder(name);
+    await signIn(page, owner);
+    // The name, the new orders and signing out share one bar, which stays in sight.
+    const bar = page.getByRole("banner").filter({ visible: true });
+    expect((await bar.boundingBox())!.height).toBeLessThan(70);
+
+    await page.goto("/admin/kitchen");
+    await expect(page.getByRole("link", { name: /waiting to be accepted/ })).toBeVisible();
+    await expect(page.getByTestId("new-orders").filter({ visible: true })).toContainText("new order");
+
+    await page.goto("/admin/menu");
+    await page.getByRole("group", { name: "Sections" }).getByRole("button", { name: "Veg Soup", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Edit Veg Manchow Soup" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edit Chicken Lollipop" })).toHaveCount(0);
+    // A search still looks everywhere.
+    await page.getByRole("searchbox", { name: "Search dishes" }).fill("lollipop");
+    await expect(page.getByRole("link", { name: "Edit Chicken Lollipop" })).toBeVisible();
+
+    await page.goto("/admin/settings");
+    await page.getByRole("navigation", { name: "Parts of Settings" }).getByRole("link", { name: "Alerts" }).click();
+    await expect(page.getByRole("button", { name: "Save alerts" })).toBeInViewport();
+
+    // On a wide screen the words are written out, spaced.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByTestId("new-orders").filter({ visible: true })).toHaveText(/^\d+ new orders?$/, { useInnerText: true });
+  } finally {
+    await removeOrders(name);
+    await removeStaff([owner]);
+  }
+});
+
+test("on a phone, Place order stays in reach and shows what is missing", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await stubPhotos(page);
+  await page.goto("/menu");
+  await page.getByRole("button", { name: /^Half / }).first().click();
+  await page.goto("/checkout");
+  const place = page.getByRole("button", { name: /^Place order/ });
+  await expect(place).toBeInViewport({ ratio: 1 });
+
+  // Pressed with nothing filled in, it takes the customer to the first gap.
+  await place.click();
+  await expect(page.getByLabel("Your name")).toBeFocused();
+  await expect(page.getByLabel("Your name")).toBeInViewport();
+});

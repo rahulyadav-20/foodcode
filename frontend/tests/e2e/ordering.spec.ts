@@ -162,7 +162,7 @@ test("a cashier bills at the counter, and rejects a website order with a reason"
     const web = await createWebOrder(name);
     await signIn(page, cashier);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"]);
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Attendance"]);
     for (const path of ["/admin/tables", "/admin/kitchen"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/admin\/no-access$/);
@@ -227,6 +227,7 @@ test("the owner adds a table, gets its QR code, and can switch it off", async ({
     await expect(adding.getByText(`Added ${name}.`)).toBeVisible();
 
     const item = page.locator(`[data-table="${name}"]`);
+    await item.getByText("Code and edit").click();
     await expect(item.getByRole("img", { name: `QR code for ${name}` })).toHaveAttribute("src", /^data:image\/png;base64,/);
     const link = await item.getByRole("link", { name: /\/t\/[0-9a-f]{12}$/ }).getAttribute("href");
 

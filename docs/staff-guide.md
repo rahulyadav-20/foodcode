@@ -35,14 +35,14 @@ How to use the staff screens. Read the part for your job, and "Everyone" first.
 5. To refuse or stop an order, open **More**, press **Reject** or **Cancel
    order**, and write the reason. The customer sees it.
 
-### An order at the counter or on the phone (POS)
+### An order at the counter or on the phone (Counter)
 
 1. Add the dishes. Choose **Walk-in**, **Phone** or **Table**.
 2. Ask for the mobile number. It keeps the customer's history and allergies.
 3. Tick **Paid now** only if you already have the money.
 4. Press **Send to kitchen**.
 
-### A Swiggy, Zomato or Toing order (POS)
+### A Swiggy, Zomato or Toing order (Counter)
 
 Add the dishes, choose the app, type the **order number** and the **order value**
 from the app, then press **Send to kitchen**. If the app cancels it, cancel it
@@ -103,6 +103,7 @@ You see only **Deliveries**. Press **Turn sound on**.
 
 You see only **Inventory**.
 
+- **Stock:** press **New ingredient** to add one.
 - **Purchases:** enter everything that comes in, with what it cost.
 - **Count and wastage:** record spoilt food with **Record wastage**. Count the
   shelf and press **Save count**.
@@ -112,7 +113,10 @@ You see only **Inventory**.
 - **Open shop / Close shop** and **Stop delivery / Start delivery** are on
   Overview and Orders. Closed means the website takes no orders.
 - A dish has run out: **Dishes → Mark sold out**. Turn it back with **Back in
-  stock**.
+  stock**. To change a dish, press its name.
+- **Categories** and **Tables**: press **Edit** (for a table, **Code and edit**,
+  which also shows its QR code).
+- **Expenses**: press **New expense** to add one.
 - **Reports** shows sales by day, hour, dish, order type and channel.
 - **Staff** (owner only): add each person with their own login. Turn it off the
   day they leave. Do not share logins.
@@ -128,6 +132,6 @@ You see only **Inventory**.
 
 - A screen looks stuck: refresh the page.
 - The internet is down: write orders on paper, with the time and mobile number,
-  and enter them in POS when it is back.
+  and enter them in Counter when it is back.
 - A customer says they paid but you see no money: do not accept until it shows in
   your bank app.

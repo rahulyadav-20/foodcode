@@ -3,7 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { placeOrder, previewCoupon } from "@/app/(site)/checkout/actions";
 import { areaText, distanceM, formatKm, isPinCode, mapLink, type Place } from "@/lib/delivery";
@@ -60,6 +60,16 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
   // What the code was worth, and for which code and list.
   const [quote, setQuote] = useState<{ code: string; base: number; off?: number; problem?: string } | null>(null);
   const [checking, startCheck] = useTransition();
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The button can be pressed from far down the screen: show the field that is wrong.
+  useEffect(() => {
+    const wrong = problem?.fields && formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!wrong) return;
+    wrong.focus({ preventScroll: true });
+    wrong.scrollIntoView({ block: "center" });
+  }, [problem]);
 
   // Next.js keeps this page, hidden, after you leave. Start afresh next time.
   useLayoutEffect(
@@ -228,6 +238,7 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(event) => {
@@ -244,7 +255,8 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
             : `We are closed right now.${ordering.opensAt ? ` We open at ${formatTime(ordering.opensAt)}.` : ""}`}
         </p>
       ) : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+      {/* One column on a narrow screen: the parts then sit in the form itself, so the buttons can stick to its foot. */}
+      <div className="grid items-start gap-4 max-lg:contents lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto_1fr]">
       <div className={cn(CARD, "gap-3 lg:col-start-2 lg:row-start-1")}>
         <h2 className="font-display text-xl font-bold uppercase">Your order</h2>
         <OrderLines checkout={false} coupon={off.couponPaise ? { code: coupon.trim().toUpperCase(), offPaise: off.couponPaise } : undefined} />
@@ -293,7 +305,7 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
         ) : null}
       </div>
 
-      <div className={cn(CARD, "gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1")}>
+      <div className={cn(CARD, "gap-5 lg:col-start-1 lg:row-span-3 lg:row-start-1")}>
         <fieldset>
           <legend className="mb-2 font-display text-xl font-bold uppercase">How will you have it?</legend>
           <div className="flex flex-wrap gap-2">
@@ -415,7 +427,7 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
         </label>
       </div>
 
-      <div className={cn(CARD, "gap-3 lg:col-start-2 lg:row-start-2")}>
+      <div className={cn(CARD, "gap-3 lg:col-start-2 lg:row-start-2 lg:rounded-b-none lg:pb-4 lg:shadow-none")}>
         {delivery ? (
           <dl className="flex flex-col gap-1 text-sm font-semibold">
             <div className="flex justify-between gap-3">
@@ -427,11 +439,6 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
               <dd className="tabular-nums">{formatPaise(after)}</dd>
             </div>
           </dl>
-        ) : null}
-        {tooSmall ? (
-          <p role="status" className="text-sm font-semibold text-chili">
-            Delivery needs food worth at least {formatPaise(delivery.minPaise)}.
-          </p>
         ) : null}
         {ways.length > 1 ? (
           <fieldset>
@@ -462,6 +469,15 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
                 ? "Pay in cash when the food arrives."
                 : "Pay at the restaurant. We confirm every order before cooking it."}
         </p>
+      </div>
+
+      {/* Kept on a phone's screen; on a wide one it is the foot of the card above. */}
+      <div className="flex flex-col gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:-mx-3 max-lg:border-t max-lg:border-ink/10 max-lg:bg-white max-lg:px-3 max-lg:py-2 max-lg:shadow-[0_-6px_16px_rgb(0_0_0/0.08)] max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:max-lg:-mx-4 sm:max-lg:px-4 lg:col-start-2 lg:row-start-3 lg:-mt-4 lg:rounded-b-3xl lg:bg-white lg:px-6 lg:pb-6 lg:shadow-sm">
+        {tooSmall ? (
+          <p role="status" className="text-sm font-semibold text-chili">
+            Delivery needs food worth at least {formatPaise(delivery.minPaise)}.
+          </p>
+        ) : null}
         {needsPlace ? (
           <p className="text-sm font-semibold">
             {refused ? "This address is outside our delivery area." : "Share your location to order delivery."}
@@ -470,27 +486,32 @@ export function CheckoutForm({ ordering }: { ordering: Ordering }) {
         <p role="alert" className="font-semibold text-chili empty:hidden">
           {pending ? "" : problem?.message}
         </p>
-        {byWebsite ? (
-          <button
-            type="submit"
-            value="place"
-            disabled={pending || blocked || tooSmall || needsPlace || !summary || summary.count === 0}
-            className="min-h-14 rounded-full bg-leaf text-lg font-bold text-ink uppercase hover:bg-gold disabled:opacity-50"
-          >
-            {pending ? "Sending…" : `Place order${summary ? ` · ${formatPaise(after)}` : ""}`}
-          </button>
-        ) : null}
-        {byWhatsapp ? (
-          <button
-            type="submit"
-            value="whatsapp"
-            disabled={pending || blocked || tooSmall || needsPlace || !summary || summary.count === 0}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#128c4b] font-bold text-[#0b6b38] disabled:opacity-50"
-          >
-            <MessageCircle aria-hidden="true" className="size-5" />
-            Order on WhatsApp
-          </button>
-        ) : null}
+        <div className={cn("flex gap-2", !(byWebsite && byWhatsapp) && "flex-col", byWebsite && byWhatsapp && "lg:flex-col")}>
+          {byWebsite ? (
+            <button
+              type="submit"
+              value="place"
+              disabled={pending || blocked || tooSmall || needsPlace || !summary || summary.count === 0}
+              className="min-h-14 flex-1 rounded-full bg-leaf px-4 text-lg font-bold text-ink uppercase hover:bg-gold disabled:opacity-50"
+            >
+              {pending ? "Sending…" : `Place order${summary ? ` · ${formatPaise(after)}` : ""}`}
+            </button>
+          ) : null}
+          {byWhatsapp ? (
+            <button
+              type="submit"
+              value="whatsapp"
+              disabled={pending || blocked || tooSmall || needsPlace || !summary || summary.count === 0}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#128c4b] px-4 font-bold text-[#0b6b38] disabled:opacity-50"
+            >
+              <MessageCircle aria-hidden="true" className="size-5" />
+              <span>
+                {/* Beside the other button there is room for one word. */}
+                <span className={cn(byWebsite && "max-lg:sr-only")}>Order on </span>WhatsApp
+              </span>
+            </button>
+          ) : null}
+        </div>
       </div>
       </div>
     </form>

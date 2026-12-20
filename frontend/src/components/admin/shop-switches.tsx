@@ -28,6 +28,22 @@ function Panel({ name, tone, title, note, compact, children }: PanelProps) {
   );
 }
 
+/** One line for something that has not been set up yet. */
+type NoteProps = { name: string; tone: Tone; text: string; className?: string; children?: ReactNode };
+
+export function SetUpNote({ name, tone, text, className, children }: NoteProps) {
+  return (
+    <div
+      role="group"
+      aria-label={name}
+      className={cn(TONE[tone], "tone-wash flex min-h-11 flex-wrap items-center gap-x-2 rounded-xl border border-l-4 border-tone px-3 text-sm", className)}
+    >
+      <span className="font-semibold">{text}</span>
+      {children}
+    </div>
+  );
+}
+
 function Toggle({ action, paused, label }: { action: typeof setPaused; paused: boolean; label: string }) {
   return (
     <ActionForm action={action} className="flex flex-col items-end gap-1">
@@ -106,20 +122,15 @@ export async function ShopSwitches({ canChange, compact }: { canChange: boolean;
           ) : null}
         </Panel>
       ) : compact ? null : (
-        <Panel
-          name="Delivery"
-          tone="quiet"
-          title="Delivery is not set up"
-          note={
-            canChange ? (
-              <Link href="/admin/settings" className="underline">
-                Set it up in Settings
-              </Link>
-            ) : (
-              "The owner sets it up under Settings."
-            )
-          }
-        />
+        <SetUpNote name="Delivery" tone="quiet" text="Delivery is not set up." className="md:self-center">
+          {canChange ? (
+            <Link href="/admin/settings" className="inline-flex min-h-11 items-center underline underline-offset-4">
+              Set it up
+            </Link>
+          ) : (
+            <span className="text-muted-foreground">The owner sets it up under Settings.</span>
+          )}
+        </SetUpNote>
       )}
     </div>
   );

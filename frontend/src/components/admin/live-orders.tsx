@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, VolumeX } from "lucide-react";
+import { Bell, BellOff, Bike, CalendarDays, ReceiptText, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -164,53 +164,63 @@ export function LiveOrders({ watch }: { watch: Watch }) {
   };
 
   const href = { counter: "/admin/orders", kitchen: "/admin/kitchen", rider: "/admin/deliveries" }[watch];
-  const news =
-    watch === "rider"
-      ? count
-        ? `${count} to pick up`
-        : "Nothing to pick up"
-      : count
-        ? `${count} new ${count === 1 ? "order" : "orders"}`
-        : "No new orders";
+  const words = watch === "rider" ? " to pick up" : ` new ${count === 1 ? "order" : "orders"}`;
+  const nothing = watch === "rider" ? "Nothing to pick up" : "No new orders";
+  const NewsIcon = watch === "rider" ? Bike : ReceiptText;
+  // Sits in the top bar: the alerts, then the sound button.
   return (
-    <div className="admin-glass sticky top-0 z-30 border-b print:hidden">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-1 max-sm:py-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={href}
-            prefetch={false}
-            role="status"
-            data-testid="new-orders"
-            className={count ? ORDERS_ALERT : "flex min-h-11 items-center text-sm text-muted-foreground"}
-          >
-            {news}
+    <>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+        {/* "No new orders" is for wide screens: a phone's bar has no room for it. */}
+        <Link
+          href={href}
+          prefetch={false}
+          role="status"
+          data-testid="new-orders"
+          className={count ? ORDERS_ALERT : "flex min-h-11 items-center text-sm text-muted-foreground max-sm:sr-only"}
+        >
+          {count ? (
+            <>
+              <NewsIcon aria-hidden="true" className="mr-1.5 size-4 sm:hidden" />
+              {/* One span, so the pill keeps the space before the words. */}
+              <span>
+                {count}
+                <span className="max-sm:sr-only">{words}</span>
+              </span>
+            </>
+          ) : (
+            nothing
+          )}
+        </Link>
+        {bookings ? (
+          <Link href="/admin/bookings" prefetch={false} role="status" className={BOOKINGS_ALERT}>
+            <CalendarDays aria-hidden="true" className="mr-1.5 size-4 sm:hidden" />
+            <span>
+              {bookings}
+              <span className="max-sm:sr-only"> new {bookings === 1 ? "booking" : "bookings"}</span>
+            </span>
           </Link>
-          {bookings ? (
-            <Link href="/admin/bookings" prefetch={false} role="status" className={BOOKINGS_ALERT}>
-              {bookings} new {bookings === 1 ? "booking" : "bookings"}
-            </Link>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2">
-          {ringing ? (
-            <button type="button" onClick={quiet} className={STOP}>
-              <VolumeX aria-hidden="true" className="size-4" />
-              Stop siren
-            </button>
-          ) : null}
-          <button
-            ref={bell}
-            type="button"
-            onClick={() => void toggle()}
-            aria-pressed={soundOn}
-            className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
-          >
-            {soundOn ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
-            {/* Only the bell on a phone, to leave room for the alerts. */}
-            <span className="max-sm:sr-only">{soundOn ? "Sound on" : "Turn sound on"}</span>
+        ) : null}
+        {ringing ? (
+          <button type="button" onClick={quiet} className={STOP}>
+            <VolumeX aria-hidden="true" className="size-4" />
+            <span>
+              Stop <span className="max-sm:sr-only">siren</span>
+            </span>
           </button>
-        </div>
+        ) : null}
       </div>
-    </div>
+      <button
+        ref={bell}
+        type="button"
+        onClick={() => void toggle()}
+        aria-pressed={soundOn}
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+      >
+        {soundOn ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
+        {/* Only the bell on smaller screens, to leave room for the alerts. */}
+        <span className="max-md:sr-only">{soundOn ? "Sound on" : "Turn sound on"}</span>
+      </button>
+    </>
   );
 }

@@ -184,7 +184,7 @@ test("a turned-off account is put out at once", async ({ page }) => {
 const SCREENS: Record<string, [path: string, heading: string]> = {
   Overview: ["/admin", "Overview"],
   Orders: ["/admin/orders", "Orders"],
-  POS: ["/admin/pos", "Counter order"],
+  Counter: ["/admin/pos", "Counter order"],
   Kitchen: ["/admin/kitchen", "Kitchen"],
   Deliveries: ["/admin/deliveries", "Deliveries"],
   Bookings: ["/admin/bookings", "Bookings"],
@@ -210,7 +210,7 @@ const EVERYTHING = Object.keys(SCREENS);
 const ACCESS = {
   owner: EVERYTHING,
   manager: EVERYTHING.filter((label) => label !== "Staff" && label !== "Database"),
-  cashier: ["Overview", "Orders", "POS", "Bookings", "Customers", "Closing", "Attendance"],
+  cashier: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Attendance"],
   kitchen: ["Kitchen", "Attendance"],
   store_keeper: ["Inventory", "Attendance"],
   rider: ["Deliveries", "Attendance"],
@@ -247,7 +247,7 @@ test("on a phone the daily screens are in a row and the rest are under More", as
     await page.setViewportSize({ width: 360, height: 740 });
     await signIn(page, owner);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "POS", "Kitchen"]);
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "Counter", "Kitchen"]);
     // Nothing in the row is cut off.
     for (const link of await nav.getByRole("link").all()) {
       expect(await link.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);

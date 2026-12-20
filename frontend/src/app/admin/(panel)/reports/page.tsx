@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ArtIcon } from "@/components/admin/art-icon";
+import { JumpBar } from "@/components/admin/jump-bar";
 import { SalesChart } from "@/components/admin/report-chart";
 import { PeriodTabs } from "@/components/admin/sub-nav";
 import { buttonVariants } from "@/components/ui/button";
@@ -80,7 +81,7 @@ function Purchases({ report }: { report: Report }) {
     ["Biggest day", biggest ? dayLabel(biggest.day) : "–", biggest ? formatPaise(biggest.total_paise) : "Nothing bought"],
   ];
   return (
-    <section aria-label="Inventory purchases">
+    <section id="purchases" aria-label="Inventory purchases" className="scroll-mt-32">
       <Card className={cn(TONE.orange, "border-t-4 border-tone")}>
         <CardContent className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -173,6 +174,15 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </div>
       </div>
       <ChannelTabs period={period.key} chosen={channels} />
+      <JumpBar
+        label="Parts of the report"
+        parts={[
+          ["totals", "Totals"],
+          ...(current.filtered ? [] : [["purchases", "Purchases"] as [string, string]]),
+          ["charts", "Charts"],
+          ["tables", "Tables"],
+        ]}
+      />
       <p className="text-sm text-muted-foreground">
         Sales count when payment is recorded. This is {period.words}, compared with the same stretch just before.
         {current.filtered
@@ -186,7 +196,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </p>
       ) : null}
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section id="totals" aria-label="Totals" className="grid scroll-mt-32 grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure tone="good" art="coin" label="Sales" value={formatPaise(current.sales.total_paise)} now={current.sales.total_paise} before={previous.sales.total_paise} />
         <Figure tone="blue" art="receipt" label="Paid orders" value={String(current.sales.orders)} now={current.sales.orders} before={previous.sales.orders} />
         <Figure tone="violet" art="abacus" label="Average bill" value={formatPaise(average(current))} now={average(current)} before={average(previous)} />
@@ -223,7 +233,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 
       {current.filtered ? null : <Purchases report={current} />}
 
-      <section aria-label="Charts" className="grid gap-4 lg:grid-cols-2">
+      <section id="charts" aria-label="Charts" className="grid scroll-mt-32 gap-4 lg:grid-cols-2">
         {current.channels.length > 1 ? (
           <Card className="lg:col-span-2">
             <CardContent className="min-w-0">
@@ -258,6 +268,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </Card>
       </section>
 
+      {/* Where "Tables" goes: just above the first of them. */}
+      <div id="tables" className="-mb-4 scroll-mt-32 sm:-mb-6" />
       {sheets.map((sheet) => (
         <details key={sheet.name} className="rounded-xl border" open={["Summary", "Sales by channel", "Delivery apps", "Dishes", "Purchases by day", "Purchases by item"].includes(sheet.name)}>
           <summary className="min-h-11 cursor-pointer p-3 font-heading font-extrabold">{sheet.name}</summary>

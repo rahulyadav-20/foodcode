@@ -7,7 +7,7 @@ import { getCatalog } from "@/lib/site/data";
 import { createClient } from "@/lib/supabase/server";
 import { PosForm } from "./pos-form";
 
-export const metadata: Metadata = { title: "POS" };
+export const metadata: Metadata = { title: "Counter order" };
 
 export default async function PosPage() {
   await requirePermission("manageOrders");
