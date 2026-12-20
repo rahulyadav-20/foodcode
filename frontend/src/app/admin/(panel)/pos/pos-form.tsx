@@ -1,7 +1,7 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { CircleCheck, Minus, Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { PayoutLines } from "@/components/admin/payout-lines";
 import { DishPicture } from "@/components/site/dish-picture";
@@ -44,7 +44,7 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <DishPicture photo={dish.photo} art={dish.art} size={96} className="size-12 shrink-0" />
+        <DishPicture photo={dish.photo} art={dish.art} size={96} className="size-12 shrink-0 max-sm:size-9" />
         {/* The mark sits in the first line of text, so a long name keeps the full width. */}
         <span className="min-w-0 flex-1 font-semibold">
           <VegMark diet={dish.diet} className="mr-1.5 align-[-3px]" />
@@ -57,7 +57,8 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
             type="button"
             variant="outline"
             size="sm"
-            className="max-sm:px-2"
+            // On a phone the price goes under the size, to leave room for the name.
+            className="max-sm:h-11 max-sm:min-w-13 max-sm:flex-col max-sm:gap-0 max-sm:px-1.5 max-sm:leading-tight"
             disabled={dish.soldOut}
             aria-label={`${size.name === "Add" ? "" : `${size.name} `}${dish.name}, ${formatPaise(size.pricePaise)}`}
             onClick={() => {
@@ -65,7 +66,7 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
               setAddons([]);
             }}
           >
-            {size.name} {formatPaise(size.pricePaise)}
+            <span className="max-sm:text-xs max-sm:font-medium">{size.name}</span> <span>{formatPaise(size.pricePaise)}</span>
           </Button>
         ))}
       </div>
@@ -122,6 +123,12 @@ export function PosForm({
 
   // Next.js keeps this page, hidden, after you leave. An old message must go.
   useLayoutEffect(() => () => setResult(null), []);
+  // "Sent" lies over the screen, so it leaves by itself.
+  useEffect(() => {
+    if (!result?.ok) return;
+    const timer = setTimeout(() => setResult(null), 8000);
+    return () => clearTimeout(timer);
+  }, [result]);
 
   const add = (choice: Choice) => {
     setResult(null);
@@ -184,6 +191,8 @@ export function PosForm({
         setFields(EMPTY);
         const share = saved.payoutPaise === null ? "" : ` · you get ${formatPaise(saved.payoutPaise)}`;
         setResult({ ok: true, message: `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}` });
+        // Back to the dishes, ready for the next customer.
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } catch {
         setResult({ ok: false, message: "Not sent. Check the connection and press the button again." });
       }
@@ -238,7 +247,7 @@ export function PosForm({
           {chip(null, "All")}
           {catalog.categories.map((entry) => chip(entry.id, entry.name))}
         </div>
-        <div className="max-h-[60vh] overflow-y-auto rounded-xl border px-3">
+        <div className="max-h-[60vh] overflow-y-auto rounded-xl border px-2 sm:px-3">
           {feasts.length ? (
             <ul className="divide-y">
               {feasts.map((feast) => (
@@ -365,7 +374,7 @@ export function PosForm({
           </>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            {field("name", "Customer name", { maxLength: 60 })}
+            {field("name", "Customer name (optional)", { maxLength: 60 })}
             {field("phone", kind === "phone" ? "Mobile number" : "Mobile (optional)", { type: "tel", maxLength: 20 })}
           </div>
         )}
@@ -436,8 +445,14 @@ export function PosForm({
         </p>
         <p
           role={result && !result.ok ? "alert" : "status"}
-          className={cn("font-semibold empty:hidden", result && !result.ok && "text-destructive")}
+          className={cn(
+            "font-semibold empty:hidden",
+            result && !result.ok && "text-destructive",
+            // Big, and where the eye is, wherever the screen has been scrolled to.
+            result?.ok && !pending && "fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-[#1d7a34] p-4 text-lg text-white shadow-lg",
+          )}
         >
+          {result?.ok && !pending ? <CircleCheck aria-hidden="true" className="size-8 shrink-0" /> : null}
           {pending ? "" : result?.message}
         </p>
         <Button type="submit" disabled={pending || summary.count === 0}>

@@ -273,6 +273,22 @@
   background-repeat: no-repeat;
 }
 
+/* A phone's screen is short, so the title takes less of it. */
+@media (width < 40rem) {
+  .admin-page main h1 {
+    min-height: 2.75rem;
+    padding-inline-start: 3.5rem;
+    font-size: 1.25rem;
+  }
+
+  .admin-page main h1::before {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.8rem;
+    background-size: 2.3rem;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -14,6 +14,8 @@ import { VegMark } from "./veg-mark";
 const CHIP =
   "min-h-11 shrink-0 rounded-full border border-white/25 px-4 text-sm font-bold whitespace-nowrap aria-pressed:border-leaf aria-pressed:bg-leaf aria-pressed:text-ink";
 
+const VIEW = "flex items-center justify-center gap-2 max-sm:w-11 max-sm:px-0";
+
 type Diet = "all" | "veg" | "non_veg";
 
 export function matches(dish: Dish, query: string, diet: Diet) {
@@ -41,7 +43,7 @@ export function MenuBrowser({ categories }: { categories: Category[] }) {
   const total = shown.reduce((sum, category) => sum + category.dishes.length, 0);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 sm:gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative min-w-0 flex-1 basis-60">
           <span className="sr-only">Search dishes</span>
@@ -67,19 +69,21 @@ export function MenuBrowser({ categories }: { categories: Category[] }) {
             </button>
           ))}
         </div>
-        <div role="group" aria-label="How to show the menu" className="flex gap-2">
-          <button type="button" className={cn(CHIP, "flex items-center gap-2")} aria-pressed={view === "list"} onClick={() => setView("list")}>
-            <List aria-hidden="true" className="size-4" /> List
+        <div role="group" aria-label="How to show the menu" className="flex gap-2 max-sm:ml-auto">
+          {/* Pictures alone on a phone, so these share the line with Veg and Non-veg. */}
+          <button type="button" title="List" className={cn(CHIP, VIEW)} aria-pressed={view === "list"} onClick={() => setView("list")}>
+            <List aria-hidden="true" className="size-4" /> <span className="max-sm:sr-only">List</span>
           </button>
-          <button type="button" className={cn(CHIP, "flex items-center gap-2")} aria-pressed={view === "book"} onClick={() => setView("book")}>
-            <BookOpen aria-hidden="true" className="size-4" /> Flip book
+          <button type="button" title="Flip book" className={cn(CHIP, VIEW)} aria-pressed={view === "book"} onClick={() => setView("book")}>
+            <BookOpen aria-hidden="true" className="size-4" /> <span className="max-sm:sr-only">Flip book</span>
           </button>
         </div>
       </div>
 
       {view === "list" && shown.length > 1 ? <SectionNav sections={shown} /> : null}
 
-      <p role="status" className="text-sm text-white/70">
+      {/* On a phone the count is said only once something narrows the list. */}
+      <p role="status" className={cn("text-sm text-white/70", !query && diet === "all" && "max-sm:sr-only")}>
         {total} {total === 1 ? "dish" : "dishes"}
       </p>
 

@@ -179,7 +179,7 @@ export function BookingForm({
         </div>
 
         <fieldset className="flex flex-col gap-2" aria-busy={checking}>
-          <legend className="mb-2 text-sm font-bold">Choose your table</legend>
+          <legend className="mb-2 text-sm font-bold">{tables.length === 1 ? "Your table" : "Choose your table"}</legend>
           {times.length === 0 ? (
             <p>No times are left on this day. Choose another date.</p>
           ) : (

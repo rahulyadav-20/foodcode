@@ -174,7 +174,7 @@ export function LiveOrders({ watch }: { watch: Watch }) {
         : "No new orders";
   return (
     <div className="admin-glass sticky top-0 z-30 border-b print:hidden">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-1">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-1 max-sm:py-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={href}

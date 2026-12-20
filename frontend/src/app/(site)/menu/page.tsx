@@ -44,8 +44,8 @@ export default function MenuPage() {
   return (
     // A book page in mid-turn swings wider than a tablet, so clip the sides.
     <div className="overflow-x-clip">
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <h1 className="mb-6 font-display text-5xl font-bold uppercase sm:text-7xl">
+      <div className="mx-auto max-w-5xl px-4 py-4 sm:py-8">
+        <h1 className="mb-3 font-display text-4xl font-bold uppercase sm:mb-6 sm:text-7xl">
           Our <span className="text-leaf">menu.</span>
         </h1>
         <Suspense>

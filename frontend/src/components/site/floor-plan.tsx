@@ -9,13 +9,13 @@ const NOTES: Record<TableState, string> = {
 };
 
 /** A table seen from above, with a dot for each chair. */
-function Drawing({ seats }: { seats: number }) {
+function Drawing({ seats, className }: { seats: number; className: string }) {
   const chairs = Array.from({ length: Math.min(seats, 10) }, (_, i) => {
     const angle = (i / Math.min(seats, 10)) * 2 * Math.PI - Math.PI / 4;
     return { x: 40 + 31 * Math.cos(angle), y: 40 + 31 * Math.sin(angle) };
   });
   return (
-    <svg aria-hidden="true" viewBox="0 0 80 80" className="size-20">
+    <svg aria-hidden="true" viewBox="0 0 80 80" className={className}>
       {chairs.map((chair, i) => (
         <circle key={i} cx={chair.x} cy={chair.y} r="8" className="fill-current opacity-40" />
       ))}
@@ -35,10 +35,12 @@ export function FloorPlan({
   onSelect: (id: string) => void;
 }) {
   const columns = Math.max(1, ...tables.map((table) => table.x));
+  // One table is a line of its own, not a room to pick from.
+  const only = tables.length === 1;
   return (
     <div
-      className="grid gap-2 rounded-3xl border-2 border-dashed border-ink/20 bg-cream p-3"
-      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      className={cn("grid gap-2", !only && "rounded-3xl border-2 border-dashed border-ink/20 bg-cream p-3")}
+      style={only ? undefined : { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {tables.map((table) => {
         const free = table.state === "free";
@@ -47,11 +49,13 @@ export function FloorPlan({
           <label
             key={table.id}
             data-state={table.state}
-            style={{ gridColumn: table.x, gridRow: table.y }}
+            style={only ? undefined : { gridColumn: table.x, gridRow: table.y }}
             className={cn(
               "relative flex min-w-0 flex-col items-center rounded-2xl border-2 border-transparent bg-white p-2 text-center",
               free ? "cursor-pointer text-[#3f7d12] has-focus-visible:outline-3 has-focus-visible:outline-gold" : "text-ink/35",
               chosen && "border-ink bg-leaf text-ink",
+              only && "flex-row gap-3 text-left",
+              only && !chosen && "border-ink/15",
             )}
           >
             <input
@@ -63,10 +67,12 @@ export function FloorPlan({
               onChange={() => onSelect(table.id)}
               className="absolute inset-0 size-full cursor-pointer appearance-none disabled:cursor-not-allowed"
             />
-            <Drawing seats={table.seats} />
-            <span className="w-full font-bold break-words text-ink">{table.name}</span>
-            <span className="text-sm text-ink/80">
-              {table.seats} seats · {chosen ? "Yours" : NOTES[table.state]}
+            <Drawing seats={table.seats} className={only ? "size-12 shrink-0" : "size-20"} />
+            <span className={cn("flex min-w-0 flex-col", !only && "w-full")}>
+              <span className="font-bold break-words text-ink">{table.name}</span>
+              <span className="text-sm text-ink/80">
+                {table.seats} seats · {chosen ? "Yours" : NOTES[table.state]}
+              </span>
             </span>
           </label>
         );

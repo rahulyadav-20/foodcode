@@ -9,16 +9,19 @@ import { TONE, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { ActionForm, FormMessage, SubmitButton } from "./action-form";
 
-function Panel({ name, tone, title, note, children }: { name: string; tone: Tone; title: string; note: ReactNode; children?: ReactNode }) {
+type PanelProps = { name: string; tone: Tone; title: string; note: ReactNode; compact?: boolean; children?: ReactNode };
+
+/** Compact is one short line. It keeps its note only when something is off. */
+function Panel({ name, tone, title, note, compact, children }: PanelProps) {
   return (
     <div
       role="group"
       aria-label={name}
-      className={cn(TONE[tone], "tone-wash flex flex-wrap items-center gap-3 rounded-xl border border-l-4 border-tone p-3")}
+      className={cn(TONE[tone], "tone-wash flex flex-wrap items-center gap-3 rounded-xl border border-l-4 border-tone p-3", compact && "gap-2 py-1.5")}
     >
-      <div className="min-w-0 flex-1 basis-40">
-        <p className="font-heading text-lg font-extrabold">{title}</p>
-        <p className="text-sm text-muted-foreground">{note}</p>
+      <div className={cn("min-w-0 flex-1 basis-40", compact && "basis-32")}>
+        <p className={cn("font-heading text-lg font-extrabold", compact && "text-base")}>{title}</p>
+        {compact && tone === "good" ? null : <p className="text-sm text-muted-foreground">{note}</p>}
       </div>
       {children}
     </div>
@@ -37,7 +40,7 @@ function Toggle({ action, paused, label }: { action: typeof setPaused; paused: b
   );
 }
 
-export async function ShopSwitches({ canChange }: { canChange: boolean }) {
+export async function ShopSwitches({ canChange, compact }: { canChange: boolean; compact?: boolean }) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("settings")
@@ -60,6 +63,7 @@ export async function ShopSwitches({ canChange }: { canChange: boolean }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <Panel
+        compact={compact}
         name="Shop"
         tone={closed ? "critical" : outsideHours ? "warning" : "good"}
         title={closed ? "Shop is closed" : outsideHours ? "Closed by opening hours" : "Shop is open"}
@@ -85,6 +89,7 @@ export async function ShopSwitches({ canChange }: { canChange: boolean }) {
 
       {hasArea(delivery) ? (
         <Panel
+          compact={compact}
           name="Delivery"
           tone={stopped ? "critical" : closed || outsideHours ? "quiet" : "good"}
           title={stopped ? "Delivery is off" : "Delivery is on"}
@@ -100,7 +105,7 @@ export async function ShopSwitches({ canChange }: { canChange: boolean }) {
             <Toggle action={setDeliveryPaused} paused={stopped} label={stopped ? "Start delivery" : "Stop delivery"} />
           ) : null}
         </Panel>
-      ) : (
+      ) : compact ? null : (
         <Panel
           name="Delivery"
           tone="quiet"

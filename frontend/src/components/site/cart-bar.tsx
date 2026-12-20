@@ -31,15 +31,15 @@ function Bar() {
   return (
     <>
       {/* Room at the foot of the page, so the bar never hides the last lines. */}
-      <div aria-hidden="true" className="h-20 bg-ink" />
+      <div aria-hidden="true" className="h-16 bg-ink md:h-20" />
       <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center md:bottom-4">
         <button
           type="button"
           onClick={() => store.setOpen(true)}
           aria-label={`View order: ${items}, ${formatPaise(total)}`}
-          className="pointer-events-auto flex min-h-14 w-full max-w-md animate-in items-center gap-3 rounded-full bg-leaf pr-4 pl-5 font-bold text-ink shadow-2xl fade-in slide-in-from-bottom-4"
+          className="pointer-events-auto flex min-h-12 w-full md:min-h-14 max-w-md animate-in items-center gap-3 rounded-full bg-leaf pr-4 pl-5 font-bold text-ink shadow-2xl fade-in slide-in-from-bottom-4"
         >
-          <ArtIcon art="bags" size={36} />
+          <ArtIcon art="bags" size={36} className="max-md:size-7" />
           <span key={summary.count} className="animate-in tabular-nums zoom-in-90">
             {items} · {formatPaise(total)}
           </span>

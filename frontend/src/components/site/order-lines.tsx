@@ -127,11 +127,11 @@ export function OrderLines({ checkout = true, coupon }: { checkout?: boolean; co
           Add {formatPaise(more)} more to get {discountText(discount)}.
         </p>
       ) : null}
-      <p className="text-sm opacity-75">
-        {catalog.taxIncluded
-          ? "Prices include taxes."
-          : `GST at ${catalog.gstPercent}% is added to this total.`}
-      </p>
+      {catalog.taxIncluded || catalog.gstPercent > 0 ? (
+        <p className="text-sm opacity-75">
+          {catalog.taxIncluded ? "Prices include taxes." : `GST at ${catalog.gstPercent}% is added to this total.`}
+        </p>
+      ) : null}
       {checkout && summary.count > 0 ? (
         <Link
           href="/checkout"

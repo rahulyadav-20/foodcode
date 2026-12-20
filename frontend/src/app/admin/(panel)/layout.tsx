@@ -26,9 +26,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin-shell">
       <header className="admin-glass border-b print:hidden">
-        <div className="mx-auto flex max-w-7xl items-center gap-x-2 px-4 py-2 sm:gap-x-4">
+        <div className="mx-auto flex max-w-7xl items-center gap-x-2 px-4 py-2 max-sm:py-1 sm:gap-x-4">
           <p className="flex shrink-0 items-center gap-2 font-heading text-lg font-extrabold">
-            <ArtIcon art="cooking" size={40} />
+            <ArtIcon art="cooking" size={40} className="max-sm:size-8" />
             {/* On a narrow phone the picture stands for the name, to leave room for yours. */}
             <span className="max-[28rem]:sr-only">FOOD CODE</span>
           </p>
@@ -56,7 +56,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <div className="min-w-0 flex-1">
           {watch ? <LiveOrders watch={watch} /> : null}
           <ScreenTone groups={groups}>
-            <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">{children}</main>
+            <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:gap-6 sm:py-6">{children}</main>
           </ScreenTone>
         </div>
       </div>

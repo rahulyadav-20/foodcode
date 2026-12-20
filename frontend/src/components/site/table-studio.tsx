@@ -84,7 +84,9 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
     .filter((dish) => matches(dish, query, "all"));
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3.6fr)_minmax(0,6fr)_minmax(0,3.2fr)]">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,3.6fr)_minmax(0,6fr)_minmax(0,3.2fr)] lg:items-start">
+      {/* On a phone the table holds its place only while these two are on screen. */}
+      <div className="flex flex-col gap-4 lg:contents">
       <section aria-label="Choose your dishes" className="order-2 rounded-3xl bg-white p-4 lg:order-1">
         <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">
           <ArtIcon art="dividers" size={40} />
@@ -113,9 +115,9 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
             ))}
           </select>
         </div>
-        <ul className="relative max-h-[34rem] divide-y divide-ink/10 overflow-y-auto pr-1">
+        <ul className="relative divide-y divide-ink/10 pr-1 lg:max-h-[34rem] lg:overflow-y-auto">
           {dishes.map((dish) => (
-            <li key={dish.id} className="flex gap-3 py-3">
+            <li key={dish.id} className="flex gap-3 py-3 max-lg:[&_button]:scroll-mt-[22rem] max-lg:[&_button]:scroll-mb-36">
               <DishPicture photo={dish.photo} art={dish.art} size={64} className="size-14 shrink-0" />
               <div className="flex min-w-0 flex-col gap-1.5">
                 <p className="flex items-start gap-2 text-sm font-semibold">
@@ -130,9 +132,12 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
         </ul>
       </section>
 
-      <section aria-label="Your table" className="order-1 rounded-3xl bg-white p-4 lg:order-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">
+      <section
+        aria-label="Your table"
+        className="order-1 rounded-3xl bg-white p-4 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-2 max-lg:p-2 max-lg:[@media(min-height:600px)]:sticky max-lg:[@media(min-height:600px)]:top-[66px] max-lg:[@media(min-height:600px)]:z-20 max-lg:[@media(min-height:600px)]:shadow-xl lg:order-2"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 max-lg:col-start-2 max-lg:row-start-2 max-lg:mt-1">
+          <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase max-lg:sr-only">
           <ArtIcon art="chair" size={40} />
           Your table
         </h2>
@@ -145,7 +150,7 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
             </button>
           </div>
         </div>
-        <div className={`mt-3 aspect-square w-full overflow-hidden rounded-2xl ${view === "3d" ? "bg-[#1a110b] text-white" : "bg-[radial-gradient(circle_at_50%_40%,#fff,#e9e6d8)]"}`}>
+        <div className={`h-[26vh] w-full overflow-hidden rounded-2xl max-lg:col-span-2 max-lg:row-start-1 lg:mt-3 lg:aspect-square lg:h-auto ${view === "3d" ? "bg-[#1a110b] text-white" : "bg-[radial-gradient(circle_at_50%_40%,#fff,#e9e6d8)]"}`}>
           {view === "3d" ? (
             <Fallback key={visit} fallback={flat}>
               <Table3D plates={plates} spinning={!reduced && !paused} animate={!reduced} label={label} onFail={() => setBroken(true)} />
@@ -154,7 +159,7 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
             flat
           )}
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm max-lg:col-start-1 max-lg:row-start-2 max-lg:mt-1 max-lg:px-1 lg:mt-2">
           <p>
             {plates.length === 0
               ? "Add a dish to put it on the table."
@@ -167,6 +172,8 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
           ) : null}
         </div>
       </section>
+
+      </div>
 
       <section aria-label="Your order" className="order-3 rounded-3xl bg-white p-4">
         <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">

@@ -46,6 +46,7 @@ test("the owner sees today's sales first and finds a dish by searching", async (
 
 test("a cashier is not shown the day's sales, and the POS total stays in reach on a phone", async ({ page }) => {
   const cashier = await createTempStaff("cashier");
+  const unnamed = `E2E unnamed ${Math.random().toString(36).slice(2, 8)}`;
   try {
     await page.setViewportSize(PHONE);
     await signIn(page, cashier);
@@ -57,8 +58,17 @@ test("a cashier is not shown the day's sales, and the POS total stays in reach o
     const bar = page.getByRole("button", { name: /1 item · ₹90.*See the bill/ });
     await expect(bar).toBeInViewport();
     await bar.click();
-    await expect(page.getByLabel("Customer name")).toBeInViewport();
+    await expect(page.getByLabel("Customer name (optional)")).toBeInViewport();
+
+    // A walk-in need not give a name.
+    await page.getByRole("button", { name: "Send to kitchen" }).click();
+    const sent = page.getByRole("status").filter({ hasText: /Order #\d+ sent to the kitchen/ });
+    await expect(sent).toBeInViewport();
+    const order = Number((await sent.textContent())!.match(/#(\d+)/)![1]);
+    // Given a name now only so that it can be taken away again.
+    await serviceDb().from("orders").update({ customer_name: unnamed }).eq("order_no", order);
   } finally {
+    await removeOrders(unnamed);
     await removeStaff([cashier]);
   }
 });
@@ -106,6 +116,37 @@ test("staff can have a white or a dark screen, whatever the computer is set to",
     expect(await paper()).toBe(dark);
     expect(errors).toEqual([]);
   } finally {
+    await removeStaff([owner]);
+  }
+});
+
+test("on a phone, what matters is on the first screen", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await stubPhotos(page);
+  const owner = await createTempStaff("owner");
+  const name = `E2E phone ${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    // Two dishes can be ordered from the menu before anything is scrolled.
+    await page.goto("/menu");
+    const prices = page.getByRole("button", { name: /^Half / });
+    await expect(prices.nth(1)).toBeInViewport({ ratio: 0.5 });
+
+    // Set your table: the table stays in sight while a dish far down the list is added.
+    await page.goto("/set-your-table");
+    const last = page.getByRole("region", { name: "Choose your dishes" }).getByRole("listitem").nth(20).getByRole("button").first();
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    await expect(page.getByRole("region", { name: "Your table" }).getByText("1 plate")).toBeInViewport();
+
+    // The newest order shows on the Orders screen without scrolling.
+    const order = await createWebOrder(name);
+    await signIn(page, owner);
+    await page.goto("/admin/orders");
+    const column = page.getByRole("region", { name: "New", exact: true });
+    await expect(column.locator(`[data-order="${order.order_no}"]`)).toHaveCount(1);
+    await expect(column.locator("[data-order]").first()).toBeInViewport();
+  } finally {
+    await removeOrders(name);
     await removeStaff([owner]);
   }
 });

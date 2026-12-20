@@ -25,8 +25,8 @@ async function Studio() {
 export default function SetYourTablePage() {
   return (
     <div className="bg-cream text-ink">
-      <div className="mx-auto max-w-7xl px-3 py-8 sm:px-4">
-        <h1 className="mb-6 text-center font-display text-5xl font-bold uppercase sm:text-7xl">
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-8">
+        <h1 className="mb-3 text-center font-display text-3xl font-bold uppercase sm:mb-6 sm:text-7xl">
           Set your own <span className="text-[#3f7d12]">table.</span>
         </h1>
         <Suspense fallback={<PageLoading />}>

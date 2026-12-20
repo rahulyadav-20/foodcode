@@ -28,7 +28,7 @@ export function OrderPanel() {
     <>
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-24"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center max-md:sr-only md:bottom-24"
       >
         {notice ? (
           <p

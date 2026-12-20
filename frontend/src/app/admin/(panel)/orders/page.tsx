@@ -69,9 +69,21 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         </Link>
       </div>
 
-      <ShopSwitches canChange={can(staff.role, "manageWebsite")} />
+      <ShopSwitches compact canChange={can(staff.role, "manageWebsite")} />
 
-      {/* A plain form: the number goes into the address. */}
+      {/* Side by side on a wide screen. */}
+      <div className="grid items-start gap-6 xl:grid-cols-3 xl:gap-4">
+        {columns.map(({ title, tone, empty, list }) => (
+          <section key={title} aria-label={title} className="flex min-w-0 flex-col gap-3">
+            <ToneHeading tone={tone} title={title} count={list.length} />
+            {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
+            {list.map((order) => (
+              <OrderCard key={order.id} order={order} allergy={allergyOf(order)} riders={riders.data} />
+            ))}
+          </section>
+        ))}
+      </div>
+      {/* For an older order. A plain form: the number goes into the address. */}
       <form className="flex flex-wrap items-end gap-2" action="/admin/orders">
         <Input
           name="order"
@@ -92,18 +104,6 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         </section>
       ) : null}
 
-      {/* Side by side on a wide screen. */}
-      <div className="grid items-start gap-6 xl:grid-cols-3 xl:gap-4">
-        {columns.map(({ title, tone, empty, list }) => (
-          <section key={title} aria-label={title} className="flex min-w-0 flex-col gap-3">
-            <ToneHeading tone={tone} title={title} count={list.length} />
-            {list.length === 0 ? <p className="text-muted-foreground">{empty}</p> : null}
-            {list.map((order) => (
-              <OrderCard key={order.id} order={order} allergy={allergyOf(order)} riders={riders.data} />
-            ))}
-          </section>
-        ))}
-      </div>
       <section aria-label="Finished today" className="flex flex-col gap-3">
         <ToneHeading tone="quiet" title="Finished today" count={finished.length} />
         {finished.length === 0 ? <p className="text-muted-foreground">Nothing finished yet today.</p> : null}

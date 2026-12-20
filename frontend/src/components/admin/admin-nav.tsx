@@ -32,7 +32,7 @@ function Item({ link, className, onClick }: { link: MenuLink; className: string;
       onClick={onClick}
       className={cn("flex shrink-0 items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold transition-colors hover:bg-tone/10", className, active && ACTIVE)}
     >
-      {art ? <ArtIcon art={art} size={32} /> : null}
+      {art ? <ArtIcon art={art} size={32} className="max-sm:size-7" /> : null}
       {link.label}
     </Link>
   );
@@ -109,7 +109,7 @@ export function AdminBar({ groups }: { groups: MenuGroup[] }) {
 
   return (
     <nav aria-label="Admin">
-      <div className="flex gap-1 py-1">
+      <div className="flex gap-1 py-1 max-sm:py-0.5">
         <div className="flex min-w-0 flex-1 gap-1 sm:overflow-x-auto sm:[scrollbar-width:thin]">
           {row.map((link) => (
             <Item
@@ -117,7 +117,7 @@ export function AdminBar({ groups }: { groups: MenuGroup[] }) {
               link={link}
               className={cn(
                 toneOf(groups, (entry) => entry.href === link.href),
-                "min-h-11 justify-center max-sm:min-h-12 max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-0.5 max-sm:px-0.5 max-sm:text-xs",
+                "min-h-11 justify-center max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-0 max-sm:px-0.5 max-sm:text-xs",
                 !onPhone.has(link.href) && "max-sm:hidden",
               )}
             />
