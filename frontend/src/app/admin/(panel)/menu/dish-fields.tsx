@@ -56,7 +56,7 @@ export function DishFields({
         hint="Smaller numbers come first."
       />
       <SelectField
-        label="Plate drawing"
+        label="Plate picture"
         name="plate"
         defaultValue={parsePlateArt(dish?.art)?.kind ?? "bowl"}
         hint="Shown until the dish has a photo."

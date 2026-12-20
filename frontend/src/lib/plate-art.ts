@@ -1,4 +1,4 @@
-/** The kinds of plate drawing. */
+/** The kinds of plate picture. */
 export const PLATE_KINDS = ["bowl", "rice", "bread", "skewer", "roll", "sweet", "glass", "noodles", "dry"] as const;
 export type PlateKind = (typeof PLATE_KINDS)[number];
 

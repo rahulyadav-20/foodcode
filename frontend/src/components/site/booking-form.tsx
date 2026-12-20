@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
+import { ArtIcon } from "@/components/admin/art-icon";
 import { bookTable, checkTables } from "@/app/(site)/book/actions";
 import { addDays, dateIST, formatWhen, startsAt, timesOn, type Hours } from "@/lib/booking/slots";
 import { OCCASIONS, type FloorTable } from "@/lib/booking/status";
@@ -135,7 +136,10 @@ export function BookingForm({
       }}
     >
       <div className={CARD}>
-        <h2 className={TITLE}>When and how many?</h2>
+        <h2 className={`${TITLE} flex items-center gap-3`}>
+          <ArtIcon art="calendar" size={48} />
+          When and how many?
+        </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Date">
             {(props) => (
@@ -194,7 +198,10 @@ export function BookingForm({
       </div>
 
       <div className={CARD}>
-        <h2 className={TITLE}>Who is coming?</h2>
+        <h2 className={`${TITLE} flex items-center gap-3`}>
+          <ArtIcon art="people" size={48} />
+          Who is coming?
+        </h2>
         <Field label="Your name" error={problem?.fields?.name}>
           {(props) => <input {...props} className={INPUT} name="name" autoComplete="name" maxLength={60} />}
         </Field>

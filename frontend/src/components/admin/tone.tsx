@@ -27,6 +27,15 @@ export function ToneHeading({ tone, title, count }: { tone: Tone; title: string;
   );
 }
 
+/** A picture on a soft square of its colour. */
+function ArtChip({ art, size, className }: { art: Art; size: number; className?: string }) {
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-2xl bg-card p-1.5 shadow-md ring-1 ring-tone/30", className)}>
+      <ArtIcon art={art} size={size} />
+    </span>
+  );
+}
+
 /** One number on its own. It is filled in only when there is something to look at. */
 export function StatTile({
   tone,
@@ -49,17 +58,17 @@ export function StatTile({
   large?: boolean;
 }) {
   return (
-    <Card data-figure={figure} className={cn(TONE[tone], "h-full border-l-4 border-tone", lit && "tone-wash")}>
+    <Card data-figure={figure} className={cn(TONE[tone], "h-full border-t-4 border-tone", lit && "tone-wash")}>
       <CardContent className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
+          <p className="flex items-start justify-between gap-2 text-sm font-semibold text-muted-foreground">
             {label}
-            {large ? null : <ArtIcon art={art} size={40} className="-mt-1 -mr-1" />}
+            {large ? null : <ArtChip art={art} size={44} className="-mt-1" />}
           </p>
           <p className={cn("font-heading font-extrabold", large ? "text-4xl" : "text-3xl")}>{value}</p>
           {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
         </div>
-        {large ? <ArtIcon art={art} size={64} /> : null}
+        {large ? <ArtChip art={art} size={72} /> : null}
       </CardContent>
     </Card>
   );

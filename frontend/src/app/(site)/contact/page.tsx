@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
+import { ArtIcon } from "@/components/admin/art-icon";
 import { PageLoading } from "@/components/site/loading";
 import { getSiteInfo } from "@/lib/site/data";
+import type { Art } from "@/lib/art";
 import { formatTime } from "@/lib/site/hours";
 
 export const metadata: Metadata = {
@@ -11,11 +13,16 @@ export const metadata: Metadata = {
 };
 
 /** A detail the owner has not given yet is marked, never invented. */
-function Row({ label, value, missing = "To be added" }: { label: string; value: ReactNode; missing?: string }) {
+function Row({ art, label, value, missing = "To be added" }: { art: Art; label: string; value: ReactNode; missing?: string }) {
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
-      <dt className="font-display text-lg font-bold text-leaf uppercase">{label}</dt>
-      <dd className="mt-1 text-lg whitespace-pre-line">
+    <div className="relative rounded-2xl border border-white/10 bg-linear-to-br from-white/10 to-white/[0.03] p-4 pl-28 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
+      <dt className="font-display text-lg font-bold text-leaf uppercase">
+        <span className="absolute top-4 left-4 grid size-20 place-items-center rounded-2xl bg-radial from-white to-[#e9e4d4] shadow-lg">
+          <ArtIcon art={art} size={64} />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-1 min-h-14 text-lg whitespace-pre-line">
         {value ?? <span className="text-white/60 italic">{missing}</span>}
       </dd>
     </div>
@@ -28,18 +35,20 @@ async function Details() {
   return (
     <>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Row label="Address" value={info.address} />
+        <Row art="pin" label="Address" value={info.address} />
         <Row
+          art="clock"
           label="Opening hours"
           value={info.hours ? `${formatTime(info.hours.open)} to ${formatTime(info.hours.close)}` : null}
           missing="To be confirmed"
         />
         <Row
+          art="mobile"
           label="Phone"
           value={info.phone ? <a className={link} href={`tel:${info.phone.replace(/[^+\d]/g, "")}`}>{info.phone}</a> : null}
         />
-        <Row label="Email" value={info.email ? <a className={link} href={`mailto:${info.email}`}>{info.email}</a> : null} />
-        {info.seatingNote ? <Row label="Seating" value={info.seatingNote} /> : null}
+        <Row art="mail" label="Email" value={info.email ? <a className={link} href={`mailto:${info.email}`}>{info.email}</a> : null} />
+        {info.seatingNote ? <Row art="chair" label="Seating" value={info.seatingNote} /> : null}
       </dl>
       {info.address ? (
         <iframe

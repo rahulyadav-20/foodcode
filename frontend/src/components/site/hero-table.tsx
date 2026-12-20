@@ -2,9 +2,11 @@
 
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import turntable from "@/assets/scenes/turntable.webp";
 import type { Dish } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
 import { AddDish } from "./add-dish";
@@ -113,18 +115,20 @@ export function HeroTable({ dishes }: { dishes: HeroDish[] }) {
       </div>
 
       <div className="relative mx-auto aspect-square w-full max-w-[34rem]">
-        <div aria-hidden="true" className="absolute inset-[4%] rounded-full bg-cream shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-8 ring-white/80" />
+        <div aria-hidden="true" className="absolute inset-[1%] rounded-full shadow-[0_40px_90px_-20px_rgba(0,0,0,0.9)]">
+          <Image src={turntable} alt="" sizes="(min-width: 640px) 34rem, 100vw" loading="eager" className="size-full" />
+        </div>
         <svg aria-hidden="true" viewBox="0 0 100 100" className="spin-slow absolute inset-0">
           <defs>
             <path id="hero-ring" d="M50 50 m-16 0 a16 16 0 1 1 32 0 a16 16 0 1 1 -32 0" />
           </defs>
-          <text className="fill-ink/45 font-display text-[3.2px] font-bold tracking-[0.2em] uppercase">
+          <text className="fill-gold/80 font-display text-[3.2px] font-bold tracking-[0.2em] uppercase">
             <textPath href="#hero-ring" textLength="99">
               Food Code · Code it · Crave it · Food Code ·
             </textPath>
           </text>
         </svg>
-        <div className="absolute top-1/2 left-1/2 grid size-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-center font-display text-sm leading-tight font-bold sm:text-lg">
+        <div className="absolute top-1/2 left-1/2 grid size-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-center shadow-[0_8px_24px_rgb(0_0_0/0.6)] ring-2 ring-gold/70 font-display text-sm leading-tight font-bold sm:text-lg">
           <span>
             FOOD
             <br />

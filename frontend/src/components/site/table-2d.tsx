@@ -1,4 +1,4 @@
-import { PlateArt } from "@/components/plate-art";
+import { dishImage } from "@/lib/dish-art";
 import { setPlaces, SMALL_PLATE, TABLE_HALF, type Plate } from "./plates";
 
 const CHAIRS = [0, 90, 180, 270];
@@ -41,7 +41,7 @@ export function Table2D({ plates, className }: { plates: Plate[]; className?: st
           const src = `/_next/image?url=${encodeURIComponent(plate.photo)}&w=256&q=75`;
           return <image key={plate.key} href={src} {...position} preserveAspectRatio="xMidYMid slice" style={{ clipPath: "circle(50%)" }} />;
         }
-        return plate.art ? <PlateArt key={plate.key} art={plate.art} {...position} /> : <circle key={plate.key} cx={x} cy={y} r={size / 2} fill="#fff" />;
+        return plate.art ? <image key={plate.key} href={dishImage(plate.art).src} {...position} /> : <circle key={plate.key} cx={x} cy={y} r={size / 2} fill="#fff" />;
       })}
     </svg>
   );

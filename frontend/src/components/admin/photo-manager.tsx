@@ -47,7 +47,7 @@ export function PhotoManager({
             </ActionForm>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Without a photo, the plate drawing is used.
+              Without a photo, our plate picture is used.
             </p>
           )}
         </div>

@@ -15,7 +15,7 @@ const isHere = (href: string, pathname: string) =>
   href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
 /** The screen in view: filled with its group's colour. */
-const ACTIVE = "bg-tone/20 font-bold hover:bg-tone/20";
+const ACTIVE = "bg-tone/15 font-bold ring-1 ring-tone/45 ring-inset hover:bg-tone/15";
 
 const toneOf = (groups: MenuGroup[], test: (link: MenuLink) => boolean) => {
   const group = groups.find((entry) => entry.links.some(test));
@@ -30,9 +30,9 @@ function Item({ link, className, onClick }: { link: MenuLink; className: string;
       href={link.href}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
-      className={cn("flex shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-tone/10", className, active && ACTIVE)}
+      className={cn("flex shrink-0 items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold transition-colors hover:bg-tone/10", className, active && ACTIVE)}
     >
-      {art ? <ArtIcon art={art} size={24} /> : null}
+      {art ? <ArtIcon art={art} size={32} /> : null}
       {link.label}
     </Link>
   );

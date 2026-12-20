@@ -234,9 +234,9 @@
 /* Each admin screen's title stands beside its picture, on the colour of its part of the menu. */
 .admin-page main h1 {
   position: relative;
-  min-height: 3.5rem;
+  min-height: 4rem;
   align-content: center;
-  padding-inline-start: 4.25rem;
+  padding-inline-start: 4.75rem;
   line-height: 1.2;
 }
 
@@ -246,14 +246,15 @@
   inset-inline-start: 0;
   top: 50%;
   translate: 0 -50%;
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
-  border-radius: 1rem;
-  background-color: color-mix(in srgb, var(--tone) 20%, var(--card));
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-radius: 1.15rem;
+  background-color: color-mix(in srgb, var(--tone) 10%, var(--card));
   background-image: var(--screen-art, none);
+  box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--tone) 80%, transparent);
   background-position: center;
-  background-size: 2.5rem;
+  background-size: 3.4rem;
   background-repeat: no-repeat;
 }
 
@@ -290,12 +291,6 @@
 
 .spin-slow {
   animation: spin 60s linear infinite;
-}
-
-.wok-flame {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: flame 0.7s ease-in-out infinite alternate;
 }
 
 .wok-toss {
@@ -419,7 +414,7 @@
 }
 
 /* The pause button on the home page. */
-html[data-motion="paused"] :is(.ticker-track, .spin-slow, .wok-flame, .wok-toss, .wok-steam) {
+html[data-motion="paused"] :is(.ticker-track, .spin-slow, .wok-toss, .wok-steam) {
   animation-play-state: paused;
 }
 
@@ -456,12 +451,6 @@ html[data-intro="seen"] .intro {
 @keyframes ticker {
   to {
     transform: translateX(-50%);
-  }
-}
-
-@keyframes flame {
-  to {
-    transform: scale(0.86, 1.18);
   }
 }
 
@@ -518,7 +507,6 @@ html[data-intro="seen"] .intro {
 
   .ticker-track,
   .spin-slow,
-  .wok-flame,
   .wok-toss,
   .wok-steam {
     animation: none !important;

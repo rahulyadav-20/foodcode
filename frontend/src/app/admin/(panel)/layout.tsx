@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminBar, AdminSidebar, ScreenTone } from "@/components/admin/admin-nav";
+import { ArtIcon } from "@/components/admin/art-icon";
 import { LiveOrders } from "@/components/admin/live-orders";
-import { PlateDefs } from "@/components/plate-art";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { menuFor } from "@/lib/auth/menu";
@@ -26,10 +26,14 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <div className="admin-shell">
       <header className="admin-glass border-b print:hidden">
         <div className="mx-auto flex max-w-7xl items-center gap-x-4 px-4 py-2">
-          <p className="shrink-0 font-heading text-lg font-extrabold">FOOD CODE</p>
-          <p className="min-w-0 flex-1 truncate text-right text-sm">
+          <p className="flex shrink-0 items-center gap-2 font-heading text-lg font-extrabold">
+            <ArtIcon art="cooking" size={40} />
+            {/* On a narrow phone the picture stands for the name, to leave room for yours. */}
+            <span className="max-[24rem]:sr-only">FOOD CODE</span>
+          </p>
+          <p className="min-w-0 flex-1 truncate text-right text-sm font-semibold">
             {staff.fullName}{" "}
-            <span className="text-muted-foreground">({ROLE_LABELS[staff.role]})</span>
+            <span className="rounded-full border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{ROLE_LABELS[staff.role]}</span>
           </p>
           <form action={signOut}>
             <Button type="submit" variant="outline" size="sm">
@@ -42,14 +46,13 @@ async function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="mx-auto max-w-7xl lg:flex">
-        <aside className="admin-glass hidden w-52 shrink-0 border-r lg:block print:hidden">
+        <aside className="admin-glass hidden w-60 shrink-0 border-r lg:block print:hidden">
           <div className="sticky top-0 max-h-dvh overflow-y-auto px-2">
             <AdminSidebar groups={groups} />
           </div>
         </aside>
         <div className="min-w-0 flex-1">
           {watch ? <LiveOrders watch={watch} /> : null}
-          <PlateDefs />
           <ScreenTone groups={groups}>
             <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">{children}</main>
           </ScreenTone>

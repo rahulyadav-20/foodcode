@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 
-import { PlateDefs } from "@/components/plate-art";
 import { CartBar } from "@/components/site/cart-bar";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
@@ -19,7 +18,6 @@ async function CatalogForOrderList() {
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <div className="site flex min-h-dvh flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] text-white md:pb-0">
-      <PlateDefs />
       <MotionProvider>
         <a
           href="#content"

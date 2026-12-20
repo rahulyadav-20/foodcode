@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, ShoppingBag } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+import { ArtIcon } from "@/components/admin/art-icon";
 import { discountOffPaise } from "@/lib/discount";
 import { formatPaise } from "@/lib/money";
 import { summarize } from "@/lib/site/cart";
@@ -38,7 +39,7 @@ function Bar() {
           aria-label={`View order: ${items}, ${formatPaise(total)}`}
           className="pointer-events-auto flex min-h-14 w-full max-w-md animate-in items-center gap-3 rounded-full bg-leaf pr-4 pl-5 font-bold text-ink shadow-2xl fade-in slide-in-from-bottom-4"
         >
-          <ShoppingBag aria-hidden="true" className="size-5" />
+          <ArtIcon art="bags" size={36} />
           <span key={summary.count} className="animate-in tabular-nums zoom-in-90">
             {items} · {formatPaise(total)}
           </span>

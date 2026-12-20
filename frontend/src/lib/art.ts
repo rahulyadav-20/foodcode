@@ -1,36 +1,38 @@
 /*
- * The admin panel's pictures: Microsoft Fluent Emoji, 3D style, MIT licence
- * (src/assets/icons/LICENSE). Kept here, so nothing is loaded from outside.
+ * The website's icons: our own 3D pictures, drawn by the code in frontend/art
+ * (run "node art/render.mjs icons" to make them again).
  */
-import abacus from "@/assets/icons/abacus.png";
-import bags from "@/assets/icons/bags.png";
-import barChart from "@/assets/icons/bar-chart.png";
-import bell from "@/assets/icons/bell.png";
-import calendar from "@/assets/icons/calendar.png";
-import card from "@/assets/icons/card.png";
-import chair from "@/assets/icons/chair.png";
-import chartUp from "@/assets/icons/chart-up.png";
-import check from "@/assets/icons/check.png";
-import clock from "@/assets/icons/clock.png";
-import coin from "@/assets/icons/coin.png";
-import cooking from "@/assets/icons/cooking.png";
-import cross from "@/assets/icons/cross.png";
-import dividers from "@/assets/icons/dividers.png";
-import gear from "@/assets/icons/gear.png";
-import globe from "@/assets/icons/globe.png";
-import hourglass from "@/assets/icons/hourglass.png";
-import house from "@/assets/icons/house.png";
-import megaphone from "@/assets/icons/megaphone.png";
-import mobile from "@/assets/icons/mobile.png";
-import moneyBag from "@/assets/icons/money-bag.png";
-import moneyWings from "@/assets/icons/money-wings.png";
-import packageBox from "@/assets/icons/package.png";
-import party from "@/assets/icons/party.png";
-import people from "@/assets/icons/people.png";
-import plate from "@/assets/icons/plate.png";
-import pot from "@/assets/icons/pot.png";
-import receipt from "@/assets/icons/receipt.png";
-import scooter from "@/assets/icons/scooter.png";
+import abacus from "@/assets/icons/abacus.webp";
+import bags from "@/assets/icons/bags.webp";
+import barChart from "@/assets/icons/barChart.webp";
+import bell from "@/assets/icons/bell.webp";
+import calendar from "@/assets/icons/calendar.webp";
+import card from "@/assets/icons/card.webp";
+import chair from "@/assets/icons/chair.webp";
+import chartUp from "@/assets/icons/chartUp.webp";
+import check from "@/assets/icons/check.webp";
+import clock from "@/assets/icons/clock.webp";
+import coin from "@/assets/icons/coin.webp";
+import cooking from "@/assets/icons/cooking.webp";
+import cross from "@/assets/icons/cross.webp";
+import dividers from "@/assets/icons/dividers.webp";
+import gear from "@/assets/icons/gear.webp";
+import globe from "@/assets/icons/globe.webp";
+import hourglass from "@/assets/icons/hourglass.webp";
+import house from "@/assets/icons/house.webp";
+import mail from "@/assets/icons/mail.webp";
+import megaphone from "@/assets/icons/megaphone.webp";
+import mobile from "@/assets/icons/mobile.webp";
+import moneyBag from "@/assets/icons/moneyBag.webp";
+import moneyWings from "@/assets/icons/moneyWings.webp";
+import packageBox from "@/assets/icons/packageBox.webp";
+import party from "@/assets/icons/party.webp";
+import people from "@/assets/icons/people.webp";
+import pin from "@/assets/icons/pin.webp";
+import plate from "@/assets/icons/plate.webp";
+import pot from "@/assets/icons/pot.webp";
+import receipt from "@/assets/icons/receipt.webp";
+import scooter from "@/assets/icons/scooter.webp";
 
 export const ART = {
   abacus,
@@ -51,6 +53,7 @@ export const ART = {
   globe,
   hourglass,
   house,
+  mail,
   megaphone,
   mobile,
   moneyBag,
@@ -58,6 +61,7 @@ export const ART = {
   packageBox,
   party,
   people,
+  pin,
   plate,
   pot,
   receipt,

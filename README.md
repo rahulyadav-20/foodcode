@@ -530,7 +530,10 @@ Money is stored as whole paise. After changing a migration, run
 
 ## Put it on the internet
 
-The website is online at <https://foodcode-inky.vercel.app> (since 2026-12-20).
+The website is online at <https://foodcode.codequore.in> (since 2026-12-20). The
+address is an `A` record at the owner's domain provider pointing to Vercel
+(`foodcode` → `216.198.79.1`), and `NEXT_PUBLIC_SITE_URL` in the Vercel project
+must be the same address, for table QR codes and search engines.
 Vercel publishes it from the **`prod`** branch. Work happens on
 `build/phases-2-9`, and pushing there changes nothing live (Vercel builds
 nothing for it). To publish what is there, once the checks pass:

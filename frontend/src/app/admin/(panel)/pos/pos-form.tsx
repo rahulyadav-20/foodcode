@@ -4,6 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { PayoutLines } from "@/components/admin/payout-lines";
+import { DishPicture } from "@/components/site/dish-picture";
 import { VegMark } from "@/components/site/veg-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ function DishRow({ dish, add }: { dish: Dish; add: (choice: Choice) => void }) {
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex flex-wrap items-center gap-2">
+        <DishPicture photo={dish.photo} art={dish.art} size={96} className="size-12 shrink-0" />
         {/* The mark sits in the first line of text, so a long name keeps the full width. */}
         <span className="min-w-0 flex-1 font-semibold">
           <VegMark diet={dish.diet} className="mr-1.5 align-[-3px]" />

@@ -4,7 +4,7 @@ import { PlateArt } from "@/components/plate-art";
 import type { PlateArtSpec } from "@/lib/plate-art";
 import { cn } from "@/lib/utils";
 
-/** The dish's photo, or its plate drawing until it has one. Decorative. */
+/** The dish's photo, or our picture of it until it has one. Decorative. */
 export function DishPicture({
   photo,
   art,
@@ -29,7 +29,7 @@ export function DishPicture({
     );
   }
   return art ? (
-    <PlateArt art={art} className={className} />
+    <PlateArt art={art} size={size} className={className} />
   ) : (
     <span aria-hidden="true" className={cn("aspect-square rounded-full bg-white/10", className)} />
   );

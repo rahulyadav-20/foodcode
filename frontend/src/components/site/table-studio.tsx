@@ -7,6 +7,7 @@ import { Component, useLayoutEffect, useState, useSyncExternalStore, type ReactN
 import { useStore } from "@/lib/site/store";
 import type { Catalog } from "@/lib/site/types";
 import { AddDish } from "./add-dish";
+import { ArtIcon } from "@/components/admin/art-icon";
 import { DishPicture } from "./dish-picture";
 import { matches } from "./menu-browser";
 import { OrderLines } from "./order-lines";
@@ -85,7 +86,10 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3.6fr)_minmax(0,6fr)_minmax(0,3.2fr)]">
       <section aria-label="Choose your dishes" className="order-2 rounded-3xl bg-white p-4 lg:order-1">
-        <h2 className="font-display text-2xl font-bold uppercase">Choose your dishes</h2>
+        <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">
+          <ArtIcon art="dividers" size={40} />
+          Choose your dishes
+        </h2>
         <div className="my-3 flex flex-col gap-2">
           <input
             type="search"
@@ -128,7 +132,10 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
 
       <section aria-label="Your table" className="order-1 rounded-3xl bg-white p-4 lg:order-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-2xl font-bold uppercase">Your table</h2>
+          <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">
+          <ArtIcon art="chair" size={40} />
+          Your table
+        </h2>
           <div role="group" aria-label="Table view" className="flex rounded-full bg-cream p-1">
             <button type="button" className={TAB} aria-pressed={view === "3d"} disabled={!can3d} onClick={() => setChoice("3d")}>
               3D
@@ -162,7 +169,10 @@ export function TableStudio({ catalog }: { catalog: Catalog }) {
       </section>
 
       <section aria-label="Your order" className="order-3 rounded-3xl bg-white p-4">
-        <h2 className="font-display text-2xl font-bold uppercase">Your order</h2>
+        <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase">
+          <ArtIcon art="receipt" size={40} />
+          Your order
+        </h2>
         <OrderLines />
       </section>
     </div>

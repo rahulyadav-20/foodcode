@@ -24,8 +24,8 @@ export default function LoginPage() {
         <Suspense fallback={null}>
           <RedirectIfSignedIn />
         </Suspense>
-        <div className="flex flex-col gap-1">
-          <ArtIcon art="plate" size={64} />
+        <div className="flex flex-col items-center gap-1 text-center">
+          <ArtIcon art="house" size={128} />
           <p className="font-heading text-xl font-extrabold">FOOD CODE</p>
           <h1 className="text-2xl font-bold">Staff sign in</h1>
           <p className="text-sm text-muted-foreground">

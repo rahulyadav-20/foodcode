@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import tablePicture from "@/assets/scenes/table.webp";
 import { ArtIcon } from "@/components/admin/art-icon";
 import { AddDish } from "@/components/site/add-dish";
 import { DiscountBanner } from "@/components/site/discount-banner";
@@ -12,7 +13,6 @@ import { HeroTable } from "@/components/site/hero-table";
 import { MenuUnavailable, PageLoading } from "@/components/site/loading";
 import { Reveal } from "@/components/site/motion";
 import { SyncCatalog } from "@/components/site/sync-catalog";
-import { Table2D } from "@/components/site/table-2d";
 import { Ticker } from "@/components/site/ticker";
 import { Wok } from "@/components/site/wok";
 import type { Art } from "@/lib/art";
@@ -27,16 +27,19 @@ const BUTTON = "inline-flex min-h-12 items-center rounded-full px-6 font-bold up
 const SECTION = "mx-auto max-w-6xl px-4 py-14 sm:py-20";
 const DRINKS = /drink|beverage|cooler|shake|juice|lassi/i;
 
-const INVITE = "flex h-full flex-col items-center gap-4 rounded-[2rem] p-8 text-center shadow-2xl sm:p-12";
+const INVITE =
+  "flex h-full flex-col items-center gap-4 rounded-[2rem] border border-white/15 p-8 text-center text-white shadow-[0_30px_60px_-30px_rgb(0_0_0/0.9),inset_0_1px_0_rgb(255_255_255/0.14)] sm:p-12";
 const INVITE_HEADING = "text-balance font-display text-4xl leading-none font-bold uppercase sm:text-5xl";
 
 function Way({ art, title, text }: { art: Art; title: string; text: string }) {
   return (
-    <li className="flex items-center gap-4 rounded-3xl border border-white/15 bg-white/5 p-4 sm:p-5">
-      <ArtIcon art={art} size={64} />
+    <li className="group flex items-center gap-4 rounded-3xl border border-white/10 bg-linear-to-br from-white/10 to-white/[0.03] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] transition hover:-translate-y-0.5 hover:border-leaf/50 sm:p-5">
+      <span className="grid size-24 shrink-0 place-items-center rounded-2xl bg-radial from-white to-[#e9e4d4] shadow-lg">
+        <ArtIcon art={art} size={80} className="transition duration-300 group-hover:scale-110" />
+      </span>
       <div>
         <h2 className="font-display text-2xl font-bold uppercase">{title}</h2>
-        <p className="text-white/80">{text}</p>
+        <p className="text-white/75">{text}</p>
       </div>
     </li>
   );
@@ -174,15 +177,11 @@ async function HomeContent() {
             </Link>
           </Reveal>
           <Reveal delay={0.1}>
-            <Table2D
-              className="mx-auto w-full max-w-md"
-              plates={hero.slice(0, 4).map((dish) => ({
-                key: dish.id,
-                name: dish.name,
-                art: dish.art,
-                photo: dish.photo,
-                small: false,
-              }))}
+            <Image
+              src={tablePicture}
+              alt="A wooden table for four, laid with soup, noodles, fried rice and a starter"
+              sizes="(min-width: 768px) 34rem, 100vw"
+              className="mx-auto w-full max-w-xl"
             />
           </Reveal>
         </div>
@@ -266,20 +265,20 @@ async function HomeContent() {
 
       {/* Side by side, in two colours, so each is its own invitation. */}
       <div className="bg-[radial-gradient(circle_at_20%_80%,#2c4a0f_0%,#0d100c_60%)]">
-        <div className={`${SECTION} grid gap-5 text-ink md:grid-cols-2`}>
+        <div className={`${SECTION} grid gap-5 md:grid-cols-2`}>
           <section aria-label="Book a table">
-            <Reveal className={`${INVITE} bg-leaf`}>
-              <ArtIcon art="calendar" size={96} />
+            <Reveal className={`${INVITE} bg-[radial-gradient(circle_at_50%_0%,#4f7f1c_0%,#1d310c_55%,#121a0c_100%)]`}>
+              <ArtIcon art="calendar" size={160} />
               <h2 className={INVITE_HEADING}>Keep a table for you.</h2>
               <p className="max-w-sm text-lg font-semibold">Choose the day, the time and your table. We will confirm it.</p>
-              <Link href="/book" className={`${BUTTON} mt-auto bg-ink text-white hover:bg-white hover:text-ink`}>
+              <Link href="/book" className={`${BUTTON} mt-auto bg-leaf text-ink hover:bg-white`}>
                 Book a table
               </Link>
             </Reveal>
           </section>
           <section aria-label="Visit us">
-            <Reveal delay={0.1} className={`${INVITE} bg-gold`}>
-              <ArtIcon art="plate" size={96} />
+            <Reveal delay={0.1} className={`${INVITE} bg-[radial-gradient(circle_at_50%_0%,#8a5a0c_0%,#38240a_55%,#1c140a_100%)]`}>
+              <ArtIcon art="house" size={160} />
               <h2 className={INVITE_HEADING}>Bring your hunger.</h2>
               {info.seatingNote ? <p className="text-lg font-semibold">{info.seatingNote}</p> : null}
               {info.hours ? (
@@ -287,7 +286,7 @@ async function HomeContent() {
                   Open {formatTime(info.hours.open)} to {formatTime(info.hours.close)}
                 </p>
               ) : null}
-              <Link href="/contact" className={`${BUTTON} mt-auto bg-ink text-white hover:bg-white hover:text-ink`}>
+              <Link href="/contact" className={`${BUTTON} mt-auto bg-gold text-ink hover:bg-white`}>
                 Visit us
               </Link>
             </Reveal>
