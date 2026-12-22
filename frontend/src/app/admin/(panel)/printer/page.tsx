@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SettingsTabs } from "@/components/admin/settings-tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { can } from "@/lib/auth/roles";
 import { requirePermission } from "@/lib/auth/session";
@@ -26,6 +27,7 @@ export default async function PrinterPage() {
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Printer</h1>
+      <SettingsTabs role={staff.role} current="/admin/printer" />
       <p className="text-sm text-muted-foreground">
         Kitchen tickets (KOT) print by themselves when an order is accepted, on the device you set up here. Keep this website open on that
         device. Each computer or phone has its own setting.

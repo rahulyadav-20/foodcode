@@ -99,14 +99,14 @@ off **Allow new users to sign up** under Authentication.
 On a phone, the main links sit in a bar at the bottom, and a second bar shows the
 order and its total.
 
-Under **Admin → Website** the owner adds the address, phone, email, opening hours,
+Under **Admin → Settings → Website** the owner adds the address, phone, email, opening hours,
 seating note and offers. Opening hours are shown only after they are saved there.
 
 These sections stay hidden until there is something real to show:
 
 | Section | Appears when                                                        |
 | ------- | ------------------------------------------------------------------- |
-| Offers  | An offer is added under Admin → Website                             |
+| Offers  | An offer is added under Admin → Settings → Website                             |
 | Feasts  | A feast is added under Admin → Feasts                               |
 | Drinks  | A menu section with "Drinks" (or "Lassi", "Juice"…) in its name has a dish |
 | Gallery | A dish has a photo                                                  |
@@ -145,9 +145,9 @@ and a double tap makes one order.
   manager. Closed means the website takes no orders. Counter orders still work.
 - The button decides: opening hours are only shown, and used for table booking.
   To also stop website orders outside those hours, tick **Also stop website orders
-  outside these hours** under Admin → Website.
+  outside these hours** under Admin → Settings → Website.
 - **Order on WhatsApp** is for delivery only. It appears once you add a WhatsApp
-  number under Admin → Website. The order is saved first, then WhatsApp opens with
+  number under Admin → Settings → Website. The order is saved first, then WhatsApp opens with
   the message typed; the customer still presses Send. Dine-in and takeaway orders
   are placed on the website.
 - A customer who picks UPI on a phone is sent to their UPI app after ordering.
@@ -179,7 +179,7 @@ and a double tap makes one order.
 Every order that reaches the kitchen is printed as a KOT on its own, with no print window:
 a counter order, an app order, and a website order once it is accepted. A bill-only sale
 has no KOT. Each computer or phone has its own setting, because each has its own printer:
-**Admin → Printer** (owner, manager, cashier and kitchen). Keep this website open on the
+**Admin → Settings → Printer** (owner, manager, cashier and kitchen). Keep this website open on the
 device that has the printer. Its top bar shows a printer button, green when all is well and
 red when something needs doing. A ticket is taken by one device at a time and marked done
 once printed (table `kot_prints`), so two devices never print the same ticket. Orders
@@ -298,7 +298,9 @@ you get ₹242.32; on a ₹325.25 Toing order, ₹247.31.
 ## Settings
 
 **Admin → Settings** holds the UPI ID (owner only), GSTIN, FSSAI number, GST rate,
-bill paper size, delivery, delivery app rates and alerts.
+bill paper size, delivery, delivery app rates and alerts. A row of tabs at the top
+takes you to the other things set up once: **Printer**, **Website** and **Tables**.
+Each person sees the tabs they may open (the kitchen and cashier see only Printer).
 
 ## Delivery riders
 
@@ -411,7 +413,7 @@ an SMS or email provider and DLT-approved templates.
    you still press Send.
 3. When the guests come, press **Arrived**. If they do not, press **No-show**.
 
-- A booking holds its table for 2 hours. Change this under **Admin → Website →
+- A booking holds its table for 2 hours. Change this under **Admin → Settings → Website →
   Booking length in minutes**.
 - Two people can never book the same table for the same time; the database itself
   refuses the second.
@@ -452,7 +454,7 @@ large pictures are made smaller first.
 
 ## Tables
 
-There is **one table, for 4 people**. Under **Admin → Tables** the owner can add
+There is **one table, for 4 people**. Under **Admin → Settings → Tables** the owner can add
 or rename tables, set where each one stands on the floor plan and print its QR
 code. A code made while the site runs only on your computer points at your
 computer, so print after the site is live.
@@ -702,7 +704,7 @@ own rate limits, which cover calls made to it directly.
 ## Before going live
 
 - [ ] UPI ID, then a small real payment to try it
-- [ ] Phone, email and opening hours under Admin → Website
+- [ ] Phone, email and opening hours under Admin → Settings → Website
 - [ ] FSSAI number, and GSTIN and GST rate as your accountant says
 - [ ] A photo for each dish
 - [ ] Delivery: the charge, the PIN codes, and turn it on
@@ -725,7 +727,7 @@ These are left empty, not invented:
 - **Admin → Settings:** UPI ID and account name, delivery place and charge,
   GSTIN and FSSAI number. UPI stays off until a UPI ID exists. The bill paper size
   starts at 80 mm.
-- **Admin → Website:** phone and email.
+- **Admin → Settings → Website:** phone and email.
 - Domain name, logo and photos.
 
 ## Please confirm
@@ -739,7 +741,7 @@ These are left empty, not invented:
 - **Name.** The menu card says "FOOD CODE"; the specification says "FOODCODE
   Kitchen & Bar". The site uses "FOOD CODE".
 - **Opening hours.** 12:00 to 23:30 came from the old sample page, so the site
-  says "to be confirmed" until you save the hours under Admin → Website.
+  says "to be confirmed" until you save the hours under Admin → Settings → Website.
 - **GST.** Prices include tax, as the card says. The 5% rate needs your
   accountant's confirmation.
 

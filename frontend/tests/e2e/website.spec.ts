@@ -283,7 +283,8 @@ test("the owner adds contact details and an offer, and they appear on the websit
   await page.route("https://www.google.com/**", (route) => route.fulfill({ body: "<p>map</p>", contentType: "text/html" }));
   try {
     await signIn(page, owner);
-    await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Website" }).click();
+    await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("link", { name: "Website" }).click();
     const details = page.getByRole("form", { name: "Restaurant details" });
     await details.getByLabel("Address").fill("1 Test Street, Test Town");
     await details.getByLabel("Phone").fill("+91 00000 00000");

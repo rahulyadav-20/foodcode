@@ -162,7 +162,7 @@ test("a cashier bills at the counter, and rejects a website order with a reason"
     const web = await createWebOrder(name);
     await signIn(page, cashier);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Printer", "Attendance"]);
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Settings", "Attendance"]);
     for (const path of ["/admin/tables", "/admin/kitchen"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/admin\/no-access$/);

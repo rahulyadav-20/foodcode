@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { CheckboxField, SelectField, TextField } from "@/components/admin/fields";
 import { JumpBar } from "@/components/admin/jump-bar";
+import { SettingsTabs } from "@/components/admin/settings-tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ratesFrom } from "@/lib/app-payout";
 import { requirePermission } from "@/lib/auth/session";
@@ -46,6 +47,7 @@ export default async function SettingsPage() {
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Settings</h1>
+      <SettingsTabs role={staff.role} current="/admin/settings" />
       <JumpBar
         label="Parts of Settings"
         parts={[

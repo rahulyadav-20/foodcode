@@ -55,7 +55,7 @@ test.describe("kitchen role", () => {
     await signIn(page, kitchen);
     await expect(page).toHaveURL(/\/admin\/kitchen$/);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Kitchen", "Printer", "Attendance"]);
+    await expect(nav.getByRole("link")).toHaveText(["Kitchen", "Settings", "Attendance"]);
 
     for (const path of [
       "/admin/menu",
@@ -211,23 +211,36 @@ const SCREENS: Record<string, [path: string, heading: string]> = {
 };
 const EVERYTHING = Object.keys(SCREENS);
 
-/** Who sees what, in the order the menu shows it. */
+/** These are tabs inside Settings, not menu entries of their own. */
+const IN_SETTINGS = ["Printer", "Website", "Tables"];
+const notTabs = (screens: string[]) => screens.filter((label) => !IN_SETTINGS.includes(label));
+
+/**
+ * Who sees what. "opens" are the screens, in the order of SCREENS; "menu" is what the menu lists.
+ * Settings is in the menu for anyone who may open one of its tabs, and leads to the first.
+ */
 const ACCESS = {
-  owner: EVERYTHING,
-  manager: EVERYTHING.filter((label) => label !== "Staff" && label !== "Database"),
-  cashier: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Printer", "Attendance"],
-  kitchen: ["Kitchen", "Printer", "Attendance"],
-  store_keeper: ["Inventory", "Attendance"],
-  rider: ["Deliveries", "Attendance"],
+  owner: { opens: EVERYTHING, menu: notTabs(EVERYTHING) },
+  manager: {
+    opens: EVERYTHING.filter((label) => label !== "Staff" && label !== "Database"),
+    menu: notTabs(EVERYTHING.filter((label) => label !== "Staff" && label !== "Database")),
+  },
+  cashier: {
+    opens: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Printer", "Attendance"],
+    menu: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Settings", "Attendance"],
+  },
+  kitchen: { opens: ["Kitchen", "Printer", "Attendance"], menu: ["Kitchen", "Settings", "Attendance"] },
+  store_keeper: { opens: ["Inventory", "Attendance"], menu: ["Inventory", "Attendance"] },
+  rider: { opens: ["Deliveries", "Attendance"], menu: ["Deliveries", "Attendance"] },
 } as const;
 
-for (const [role, allowed] of Object.entries(ACCESS)) {
+for (const [role, { opens: allowed, menu }] of Object.entries(ACCESS)) {
   test(`${role}: the menu lists exactly the screens that open`, async ({ page }) => {
     test.setTimeout(90_000);
     const member = await createTempStaff(role as keyof typeof ACCESS);
     try {
       await signIn(page, member);
-      await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([...allowed]);
+      await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([...menu]);
       for (const [label, [path, heading]] of Object.entries(SCREENS)) {
         await page.goto(path);
         if ((allowed as readonly string[]).includes(label)) {
@@ -265,13 +278,54 @@ test("on a phone the daily screens are in a row and the rest are under More", as
       "Bookings",
       "Customers",
       "Closing",
-      "Printer",
     ]);
-    await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings", "Database"]);
+    await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Settings", "Database"]);
     await nav.getByRole("link", { name: "Reports" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
     await expect(more).toHaveAttribute("aria-expanded", "false");
   } finally {
     await removeStaff([owner]);
+  }
+});
+
+test("Settings holds the printer, the website and the tables as tabs, and stays marked on each", async ({ page, browser }) => {
+  const [owner, kitchen] = await Promise.all([createTempStaff("owner"), createTempStaff("kitchen")]);
+  try {
+    await signIn(page, owner);
+    const nav = page.getByRole("navigation", { name: "Admin" });
+    const settings = nav.getByRole("link", { name: "Settings" });
+    await expect(settings).toHaveAttribute("href", "/admin/settings");
+    // They are no longer in the menu on their own.
+    for (const name of ["Printer", "Website", "Tables"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
+
+    await settings.click();
+    const tabs = page.getByRole("navigation", { name: "Settings", exact: true });
+    await expect(tabs.getByRole("link")).toHaveText(["General", "Printer", "Website", "Tables"]);
+    for (const [tab, heading] of [
+      ["Printer", "Printer"],
+      ["Website", "Website"],
+      ["Tables", "Tables"],
+      ["General", "Settings"],
+    ]) {
+      await tabs.getByRole("link", { name: tab }).click();
+      await expect(page.getByRole("heading", { level: 1, name: heading }), tab).toBeVisible();
+      await expect(tabs.getByRole("link", { name: tab }), tab).toHaveAttribute("aria-current", "page");
+      await expect(settings, tab).toHaveAttribute("aria-current", "page");
+    }
+
+    // The kitchen may open only the printer, so Settings leads straight there, with no tabs to switch.
+    const context = await browser.newContext();
+    try {
+      const cook = await context.newPage();
+      await signIn(cook, kitchen);
+      await cook.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Settings" }).click();
+      await expect(cook).toHaveURL(/\/admin\/printer$/);
+      await expect(cook.getByRole("heading", { level: 1, name: "Printer" })).toBeVisible();
+      await expect(cook.getByRole("navigation", { name: "Settings", exact: true })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await removeStaff([kitchen, owner]);
   }
 });

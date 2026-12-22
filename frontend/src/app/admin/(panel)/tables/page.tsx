@@ -6,6 +6,7 @@ import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action
 import { CheckboxField, SelectField, TextField } from "@/components/admin/fields";
 import { EditRow } from "@/components/admin/fold";
 import { PrintButton } from "@/components/admin/print-button";
+import { SettingsTabs } from "@/components/admin/settings-tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
@@ -36,7 +37,7 @@ function Place({ x, y }: { x: number; y: number }) {
 }
 
 export default async function TablesPage() {
-  await requirePermission("manageTables");
+  const staff = await requirePermission("manageTables");
   const supabase = await createClient();
   const { data, error } = await supabase.from("restaurant_tables").select("*").order("name");
   if (error) throw new Error("The tables could not be read.");
@@ -56,6 +57,7 @@ export default async function TablesPage() {
         <h1 className="font-heading text-2xl font-extrabold">Tables</h1>
         {tables.length ? <PrintButton>Print QR codes</PrintButton> : null}
       </div>
+      <SettingsTabs role={staff.role} current="/admin/tables" />
       {local ? (
         <Alert variant="destructive" className="print:hidden">
           <AlertTitle>These codes will not work on a phone yet</AlertTitle>

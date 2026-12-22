@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/admin/action-form";
 import { ConfirmAction } from "@/components/admin/confirm-action";
 import { CheckboxField, TextAreaField, TextField } from "@/components/admin/fields";
+import { SettingsTabs } from "@/components/admin/settings-tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePermission } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import { createOffer, deleteOffer, saveDetails, updateOffer } from "./actions";
 export const metadata: Metadata = { title: "Website" };
 
 export default async function WebsitePage() {
-  await requirePermission("manageWebsite");
+  const staff = await requirePermission("manageWebsite");
   const supabase = await createClient();
   const [settings, offers] = await Promise.all([
     supabase.from("settings").select("key, value, updated_by, updated_at"),
@@ -31,6 +32,7 @@ export default async function WebsitePage() {
   return (
     <>
       <h1 className="font-heading text-2xl font-extrabold">Website</h1>
+      <SettingsTabs role={staff.role} current="/admin/website" />
 
       <Card>
         <CardHeader>

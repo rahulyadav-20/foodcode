@@ -57,7 +57,7 @@ again** or **Delete**.
 
 ### Printing kitchen slips by themselves (Printer)
 
-Open **Printer** on the computer or phone that has the kitchen printer, choose how it
+Open **Settings**, then **Printer**, on the computer or phone that has the kitchen printer, choose how it
 prints, press **Print a test ticket**, and tick **Print the kitchen ticket of every accepted
 order on this device**. Keep FOOD CODE open on that screen. The printer button at the top is
 green when all is well. If it turns red, press it: it says what is wrong (printer off, no

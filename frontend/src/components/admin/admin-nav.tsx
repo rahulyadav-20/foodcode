@@ -14,6 +14,15 @@ import { cn } from "@/lib/utils";
 const isHere = (href: string, pathname: string) =>
   href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
+/** A screen with others inside it, such as Settings, is open on any of them. */
+const isOn = (link: MenuLink, pathname: string) => [link.href, ...(link.also ?? [])].some((href) => isHere(href, pathname));
+
+/** The picture of the screen in view: the most exact address wins. */
+const artAt = (pathname: string) =>
+  Object.keys(SCREEN_ART)
+    .filter((href) => isHere(href, pathname))
+    .sort((a, b) => b.length - a.length)[0];
+
 /** The screen in view: filled with its group's colour. */
 const ACTIVE = "bg-tone/15 font-bold ring-1 ring-tone/45 ring-inset hover:bg-tone/15";
 
@@ -23,8 +32,8 @@ const toneOf = (groups: MenuGroup[], test: (link: MenuLink) => boolean) => {
 };
 
 function Item({ link, className, onClick }: { link: MenuLink; className: string; onClick?: () => void }) {
-  const active = isHere(link.href, usePathname());
-  const art = SCREEN_ART[link.href];
+  const active = isOn(link, usePathname());
+  const art = link.art ?? SCREEN_ART[link.href];
   return (
     <Link
       href={link.href}
@@ -41,8 +50,9 @@ function Item({ link, className, onClick }: { link: MenuLink; className: string;
 /** Gives the screen in view the colour of its part of the menu, and its picture beside the title. */
 export function ScreenTone({ groups, children }: { groups: MenuGroup[]; children: ReactNode }) {
   const pathname = usePathname();
-  const here = groups.flatMap((group) => group.links).find((link) => isHere(link.href, pathname));
-  const art = here ? SCREEN_ART[here.href] : undefined;
+  const here = groups.flatMap((group) => group.links).find((link) => isOn(link, pathname));
+  const address = here ? artAt(pathname) : undefined;
+  const art = address ? SCREEN_ART[address] : undefined;
   return (
     <div
       className={cn("admin-page", toneOf(groups, (link) => link === here))}
@@ -101,7 +111,7 @@ export function AdminBar({ groups }: { groups: MenuGroup[] }) {
   const onPhone = new Set((all.length <= ON_PHONE ? all : row.slice(0, ON_PHONE)).map((link) => link.href));
   const onTablet = new Set(row.map((link) => link.href));
   const more = { phone: all.length > onPhone.size, tablet: all.length > onTablet.size };
-  const here = all.find((link) => isHere(link.href, pathname))?.href;
+  const here = all.find((link) => isOn(link, pathname))?.href;
 
   /** Hidden at a size where the row already shows it. */
   const inPanel = (links: MenuLink[]) =>
