@@ -110,6 +110,15 @@ export function addChoice(lines: CartLine[], choice: Choice): CartLine[] {
   );
 }
 
+/** Adds a dish several times at once, as when an order is spoken. */
+export function addChoiceTimes(lines: CartLine[], choice: Choice, times: number): CartLine[] {
+  const key = lineKey(choice);
+  const count = Math.max(1, Math.trunc(times));
+  const existing = lines.find((line) => lineKey(line) === key);
+  if (!existing) return [...lines, { ...choice, qty: Math.min(count, MAX_QTY) }];
+  return lines.map((line) => (line === existing ? { ...line, qty: Math.min(line.qty + count, MAX_QTY) } : line));
+}
+
 /** A quantity of 0 removes the line. */
 export function setQty(lines: CartLine[], key: string, qty: number): CartLine[] {
   return lines.flatMap((line) => {

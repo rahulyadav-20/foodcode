@@ -36,9 +36,14 @@ export default async function MenuPage() {
         <h1 className="font-heading text-2xl font-extrabold">
           Dishes <span className="text-base text-muted-foreground">({total})</span>
         </h1>
-        <Link href="/admin/menu/new" className={buttonVariants()}>
-          Add dish
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/menu/import" className={buttonVariants({ variant: "outline" })}>
+            Import a menu
+          </Link>
+          <Link href="/admin/menu/new" className={buttonVariants()}>
+            Add dish
+          </Link>
+        </div>
       </div>
 
       {total === 0 ? (

@@ -11,10 +11,20 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mobileSchema, phoneCodeSchema, posOrderSchema } from "@/lib/validation";
 
 export type PosResult =
-  | { ok: true; orderNo: number; totalPaise: number; payoutPaise: number | null }
+  | { ok: true; orderId: string; orderNo: number; totalPaise: number; payoutPaise: number | null }
   | { ok: false; message: string; fieldErrors?: Record<string, string[] | undefined> };
 
+/** To the kitchen: it cooks, then is paid and handed over. */
 export async function placeCounterOrder(input: unknown): Promise<PosResult> {
+  return place(input, false);
+}
+
+/** A bill with no kitchen ticket: paid now and finished, for drinks and packed food. */
+export async function placeBillOnly(input: unknown): Promise<PosResult> {
+  return place(input, true);
+}
+
+async function place(input: unknown, billOnly: boolean): Promise<PosResult> {
   const ctx = await authorize("manageOrders");
   if (!ctx) return { ok: false, message: orderError("not_allowed") };
   const parsed = posOrderSchema.safeParse(input);
@@ -26,6 +36,9 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
     };
   }
   const order = parsed.data;
+  if (billOnly && order.kind !== "walk_in" && order.kind !== "phone") {
+    return { ok: false, message: "A bill without the kitchen is for walk-in and phone sales." };
+  }
   const db = createAdminClient();
 
   let tableCode: string | null = null;
@@ -40,7 +53,7 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
     : null;
 
   // place_order works out every price itself and checks the staff role again.
-  const { data, error } = await db.rpc("place_order", {
+  const { data, error } = await db.rpc(billOnly ? "place_bill_only" : "place_order", {
     p_order: {
       idempotency_key: order.key,
       type: order.kind === "table" ? "dine_in" : "takeaway",
@@ -52,7 +65,7 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
       discount_paise: order.discount,
       coupon: order.coupon,
       points: order.points,
-      paid: order.paid,
+      paid: billOnly || order.paid,
       ...app,
     },
     p_lines: order.lines,
@@ -66,8 +79,8 @@ export async function placeCounterOrder(input: unknown): Promise<PosResult> {
 
   sendWaitingMessages();
   revalidatePath("/admin", "layout");
-  const saved = data as { order_no: number; total_paise: number; payout_paise?: number | null };
-  return { ok: true, orderNo: saved.order_no, totalPaise: saved.total_paise, payoutPaise: saved.payout_paise ?? null };
+  const saved = data as { id: string; order_no: number; total_paise: number; payout_paise?: number | null };
+  return { ok: true, orderId: saved.id, orderNo: saved.order_no, totalPaise: saved.total_paise, payoutPaise: saved.payout_paise ?? null };
 }
 
 /** What a coupon would take off, so the right money is asked for. */

@@ -1,8 +1,10 @@
 import { MessageCircle, Navigation, Phone } from "lucide-react";
+import Link from "next/link";
 
 import { assignRider, assignRiderLogin, moveOrder, takePayment } from "@/app/admin/(panel)/orders/actions";
 import { ArtIcon } from "@/components/admin/art-icon";
 import { PayoutLines } from "@/components/admin/payout-lines";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { payoutFrom } from "@/lib/app-payout";
 import { directionsLink, formatKm } from "@/lib/delivery";
@@ -68,6 +70,8 @@ export type AdminOrder = {
   created_at: string;
   cook_minutes: number;
   cooking_started_at: string | null;
+  /** Billed at the counter with no kitchen ticket. */
+  no_kot: boolean;
   order_items: { id: string; name: string; options: string[]; quantity: number; line_paise: number }[];
   deliveries: Delivery | null;
 };
@@ -138,6 +142,7 @@ export function OrderCard({ order, riders, allergy }: { order: AdminOrder; rider
           </p>
           <p className="text-sm text-muted-foreground">
             {formatClock(order.created_at)} · {app ?? (order.via_whatsapp ? "WhatsApp" : order.source === "web" ? "Website" : "Counter")}
+            {order.no_kot ? " · Bill only, no KOT" : ""}
           </p>
           <span className="ml-auto flex gap-1">
             <ToneBadge tone={tone}>{STATUS_LABELS[order.status]}</ToneBadge>
@@ -341,6 +346,11 @@ export function OrderCard({ order, riders, allergy }: { order: AdminOrder; rider
             </div>
           ) : null}
           <BillButton order={order} />
+          {!order.no_kot && !app && !isNew && !stopped ? (
+            <Link href={`/admin/orders/${order.id}/kot`} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
+              KOT
+            </Link>
+          ) : null}
           {hasMore ? (
             // Open from the start when money has to be given back.
             <details className="ml-auto open:ml-0 open:basis-full" open={stopped && held > 0}>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { dbError, denied, fail, invalid, ok, type ActionState } from "@/lib/action-state";
+import { personalise } from "@/lib/audience";
 import { authorize } from "@/lib/auth/session";
 import { discountFrom, discountText } from "@/lib/discount";
 import { whatsappLink } from "@/lib/orders/whatsapp";
@@ -113,8 +114,11 @@ export async function sendCampaign(campaignId: string, customerId: string): Prom
     };
   }
   const to = data as { phone: string; message: string; token: string };
+  // {name} in the message becomes this person's first name.
+  const person = await ctx.supabase.from("customers").select("name").eq("id", customerId).maybeSingle();
+  const text = personalise(to.message, person.data?.name);
   refresh();
-  return { ok: true, url: whatsappLink(to.phone, `${to.message}\n\nStop these offers: ${await requestOrigin()}/stop/${to.token}`) };
+  return { ok: true, url: whatsappLink(to.phone, `${text}\n\nStop these offers: ${await requestOrigin()}/stop/${to.token}`) };
 }
 
 export async function stopOffers(_: ActionState, formData: FormData): Promise<ActionState> {

@@ -14,7 +14,7 @@ import {
 import { signIn } from "./helpers";
 
 test("signed-out visitors are sent to the login screen", async ({ page }) => {
-  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/data", "/admin/data/query", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
+  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/data", "/admin/data/query", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/growth/campaigns", "/admin/google", "/admin/menu/import", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -76,6 +76,9 @@ test.describe("kitchen role", () => {
       "/admin/inventory",
       "/admin/expenses",
       "/admin/growth",
+      "/admin/growth/campaigns",
+      "/admin/google",
+      "/admin/menu/import",
       "/admin/closing",
       "/admin/settings",
     ]) {
@@ -197,6 +200,7 @@ const SCREENS: Record<string, [path: string, heading: string]> = {
   Reports: ["/admin/reports", "Reports"],
   Expenses: ["/admin/expenses", "Expenses"],
   Discounts: ["/admin/growth", "Discount, coupons and points"],
+  Google: ["/admin/google", "Google"],
   Website: ["/admin/website", "Website"],
   Tables: ["/admin/tables", "Tables"],
   Settings: ["/admin/settings", "Settings"],

@@ -12,6 +12,7 @@
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
     "@base-ui/react": "^1.10.0",
     "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",

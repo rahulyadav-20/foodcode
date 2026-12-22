@@ -40,6 +40,7 @@ const MENU: { title: string; tone: Tone; links: (MenuLink & { permission?: Permi
       { href: "/admin/reports", label: "Reports", permission: "viewReports" },
       { href: "/admin/expenses", label: "Expenses", permission: "manageExpenses" },
       { href: "/admin/growth", label: "Discounts", permission: "manageGrowth" },
+      { href: "/admin/google", label: "Google", permission: "manageGrowth" },
     ],
   },
   {

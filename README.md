@@ -156,6 +156,24 @@ and a double tap makes one order.
   **Copy UPI ID**; a computer is shown only those two. The site cannot tell that
   money arrived: check it in your bank app, then press **Payment received**.
 
+## Counter: speaking, bill only and kitchen tickets
+
+- **Speak order** (Counter screen) listens through the browser's microphone and turns
+  what it hears into dishes: "2 chicken fried rice, 1 half veg hakka noodles", in
+  English, Hinglish or Hindi. You check the list, then press **Add to the bill**.
+  Anything it is not sure of is marked, with the closest dishes to pick from. You can
+  also type the words and press **Read**, which works in any browser. The microphone
+  needs Chrome or Edge (or a recent Safari). **Chrome sends the sound to Google to turn it into words.** The
+  words are matched to your menu on this website, nothing else is kept.
+- **Print KOT** (kitchen order ticket) appears after **Send to kitchen**, and as a **KOT**
+  button on each order in Orders. It prints on the 58 or 80 mm roll chosen in
+  Settings, with no prices, and shows the table, the allergy and the note.
+  The Kitchen screen still shows every order, as before.
+- **Bill only, no kitchen** (walk-in and phone orders) is for drinks and packed food:
+  it is paid at once, finished at once, never reaches the kitchen and has no KOT.
+  It still gets a bill number and takes stock off like any sale. It cannot be used
+  for table, app or delivery orders.
+
 ## Discount
 
 Under **Admin → Discounts**, tick **Discount is on**, type a percentage and press
@@ -347,6 +365,22 @@ Full price. Change prices, mark dishes sold out or add dishes under Admin → Di
 the website shows the change on its next load. `npm run seed` only adds what is
 missing and never overwrites your changes.
 
+### Import a menu
+
+**Admin → Dishes → Import a menu** adds many dishes at once.
+
+- **CSV file** (works with nothing extra). Columns: `Category, Name, Diet, Half,
+  Full`. Diet and Half may be left out. **Download an example CSV** on the screen
+  shows the shape. A spreadsheet can be saved as CSV.
+- **Photo or PDF of a menu** is read by Claude. It needs `ANTHROPIC_API_KEY` in
+  the website's settings (Vercel → Environment Variables, and `frontend/.env.local`
+  on this computer). Without it, the screen says so and only CSV works. It costs a
+  few rupees for each picture and is limited to 8 pictures an hour for each person.
+  `ANTHROPIC_MENU_MODEL` can name a different model. Pictures can be up to 3.5 MB.
+- You always see the list first. Take out or change any dish, then press **Add**.
+  Dishes already on the menu (same name) are never changed. New sections are made.
+  Check the prices: a photo can be misread.
+
 Dishes show simple drawings until you add photos. Under **Admin → Dishes**, press
 a dish's name. The **Photo** box is at the top: pick a picture, or take one
 with the phone camera, then press **Upload photo**. JPEG, PNG and WebP work, and
@@ -412,10 +446,21 @@ All under **Admin → Discounts**, with the discount above.
   send from their WhatsApp and the customer reads back. Staff can see that code:
   an SMS sent by the system would be safer, and needs an SMS provider.
 - **Feedback:** customers rate a completed order from their order link.
-- **Campaigns:** write a message, then press **Send** beside each customer to
-  open it in WhatsApp. Only customers who ticked the offers box at checkout or
-  booking are listed, and every message ends with a link to stop. Nothing is
-  sent by itself.
+- **Campaigns:** write a message (or start from a ready-made one), choose who gets
+  it, then press **Send next** to open WhatsApp for one customer after another, or
+  **Send on WhatsApp** beside a name. Groups: **Everyone**, **New** (joined in the
+  last 30 days), **Regulars** (3 or more paid orders in 90 days), **Not seen for a
+  while** (last order over 30 days ago) and **Big spenders** (₹2,000 or more in all).
+  `{name}` in the message becomes the customer's first name. Only customers who
+  ticked the offers box at checkout or booking are listed, and every message ends
+  with a link to stop. Nothing is sent by itself: you press Send in WhatsApp each time.
+  This is the free way. Sending to everyone at once needs the paid WhatsApp Business
+  API (about ₹0.86 a message plus a provider's fee, and approved templates).
+- **Google** (Admin → Google): save the link guests use to review you on Google, then
+  print its QR code, send a guest the review message on WhatsApp, draft a reply to
+  a review (by stars), and copy ready words for your Google profile description. It
+  does not change your Google profile for you: Google's API needs an approved
+  application and your sign-in, so you paste the text there yourself.
 
 ## Protection against bots
 

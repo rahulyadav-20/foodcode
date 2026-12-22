@@ -88,6 +88,7 @@ export const SCREEN_ART: Record<string, Art> = {
   "/admin/reports": "barChart",
   "/admin/expenses": "moneyWings",
   "/admin/growth": "megaphone",
+  "/admin/google": "pin",
   "/admin/website": "globe",
   "/admin/tables": "chair",
   "/admin/settings": "gear",

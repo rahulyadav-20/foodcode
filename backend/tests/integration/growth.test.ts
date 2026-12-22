@@ -208,6 +208,37 @@ describe("campaigns", () => {
     const sent = await db.from("campaign_sends").select("customer_id").eq("campaign_id", campaign.data!.id);
     expect(sent.data).toHaveLength(1);
   });
+
+  it("lists only those who agreed, with what each has ordered", async () => {
+    const [regular, unpaid, quiet, gone] = [phone(), phone(), phone(), phone()];
+    await completed(regular);
+    await completed(regular);
+    await place(order(unpaid, { marketing_ok: true }));
+    await completed(quiet);
+    await place(order(gone, { marketing_ok: true }));
+    await serviceDb().from("customers").update({ marketing_ok: true }).eq("phone", regular);
+    await serviceDb().from("customers").update({ marketing_ok: false, stopped_at: new Date().toISOString() }).eq("phone", gone);
+
+    const db = await signedInDb(owner);
+    const listed = await db.rpc("marketing_audience");
+    expect(listed.error).toBeNull();
+    const mine = (listed.data ?? []).filter((row) => [regular, unpaid, quiet, gone].includes(row.phone));
+    // Not the one who never agreed, and not the one who stopped.
+    expect(mine.map((row) => row.phone).sort()).toEqual([regular, unpaid].sort());
+    const paid = mine.find((row) => row.phone === regular)!;
+    expect(paid.orders_all).toBe(2);
+    expect(paid.orders_90).toBe(2);
+    expect(paid.spend_paise).toBeGreaterThan(0);
+    expect(paid.last_order).not.toBeNull();
+    // An order that was never paid for does not count.
+    expect(mine.find((row) => row.phone === unpaid)).toMatchObject({ orders_all: 0, orders_90: 0, spend_paise: 0, last_order: null });
+
+    // Managers may see it. Counter and kitchen staff may not.
+    expect((await (await signedInDb(manager)).rpc("marketing_audience")).error).toBeNull();
+    for (const staff of [cashier, kitchen]) {
+      expect((await (await signedInDb(staff)).rpc("marketing_audience")).error?.code).toBe("42501");
+    }
+  });
 });
 
 describe("reports", () => {

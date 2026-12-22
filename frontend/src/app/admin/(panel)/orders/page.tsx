@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Orders" };
 
 const FIELDS =
-  "id, order_no, source, app, app_ref, app_payout, type, status, payment_status, payment_method, via_whatsapp, utr, proof_path, table_name, customer_name, customer_phone, note, subtotal_paise, total_paise, discount_paise, delivery_paise, reason, stock_used, created_at, cook_minutes, cooking_started_at, order_items(id, name, options, quantity, line_paise, sort_order), deliveries(address, pincode, lat, lng, distance_m, rider_id, rider_name, rider_phone), payments(id, method, amount_paise, utr, received_at), refunds(id, method, amount_paise, reason), invoices(id)";
+  "id, order_no, source, app, app_ref, app_payout, type, status, payment_status, payment_method, via_whatsapp, utr, proof_path, table_name, customer_name, customer_phone, note, subtotal_paise, total_paise, discount_paise, delivery_paise, reason, stock_used, created_at, cook_minutes, cooking_started_at, no_kot, order_items(id, name, options, quantity, line_paise, sort_order), deliveries(address, pincode, lat, lng, distance_m, rider_id, rider_name, rider_phone), payments(id, method, amount_paise, utr, received_at), refunds(id, method, amount_paise, reason), invoices(id)";
 
 export default async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const staff = await requirePermission("manageOrders");

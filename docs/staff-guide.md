@@ -37,10 +37,15 @@ How to use the staff screens. Read the part for your job, and "Everyone" first.
 
 ### An order at the counter or on the phone (Counter)
 
-1. Add the dishes. Choose **Walk-in**, **Phone** or **Table**.
+1. Add the dishes. Choose **Walk-in**, **Phone** or **Table**. Or press **Speak
+   order** and say it: "2 chicken fried rice, 1 half veg noodles". Check the list,
+   then press **Add to the bill**. You can type the words instead.
 2. Ask for the mobile number. It keeps the customer's history and allergies.
 3. Tick **Paid now** only if you already have the money.
-4. Press **Send to kitchen**.
+4. Press **Send to kitchen**. Press **Print KOT** to print the kitchen slip.
+
+Only drinks or packed food, nothing to cook? Press **Bill only, no kitchen**
+instead. It is paid and finished at once, and the kitchen never sees it.
 
 ### A Swiggy, Zomato or Toing order (Counter)
 
@@ -117,6 +122,14 @@ You see only **Inventory**.
 - **Categories** and **Tables**: press **Edit** (for a table, **Code and edit**,
   which also shows its QR code).
 - **Expenses**: press **New expense** to add one.
+- **Import a menu** (Dishes → Import a menu): add many dishes from a CSV file, or
+  from a photo or PDF if the Claude key is set. Check the list and the prices before
+  you press **Add**.
+- **Campaigns** (Discounts → Campaigns): pick a group (New, Regulars, Not seen for
+  a while), start from a ready-made message, then press **Send next** again and
+  again. WhatsApp opens each time and you press Send there.
+- **Google**: save your Google review link, print the QR for the tables, copy the
+  words for your profile and a reply for each review.
 - **Reports** shows sales by day, hour, dish, order type and channel.
 - **Staff** (owner only): add each person with their own login. Turn it off the
   day they leave. Do not share logins.

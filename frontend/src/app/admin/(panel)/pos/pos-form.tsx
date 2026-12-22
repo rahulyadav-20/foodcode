@@ -1,9 +1,11 @@
 "use client";
 
 import { CircleCheck, Minus, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { PayoutLines } from "@/components/admin/payout-lines";
+import { VoiceOrder } from "@/components/admin/voice-order";
 import { DishPicture } from "@/components/site/dish-picture";
 import { VegMark } from "@/components/site/veg-mark";
 import { Button } from "@/components/ui/button";
@@ -15,10 +17,10 @@ import { discountLabel, discountOffPaise, oneDiscount } from "@/lib/discount";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { newKey } from "@/lib/new-key";
 import { APP_LABELS, isApp } from "@/lib/orders/status";
-import { addChoice, lineKey, setQty, summarize, type CartLine, type Choice } from "@/lib/site/cart";
+import { addChoice, addChoiceTimes, lineKey, setQty, summarize, type CartLine, type Choice } from "@/lib/site/cart";
 import type { Catalog, Dish } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
-import { placeCounterOrder, quoteCounterCoupon } from "./actions";
+import { placeBillOnly, placeCounterOrder, quoteCounterCoupon } from "./actions";
 import { LoyaltyPanel } from "./loyalty-panel";
 
 export type CounterLoyalty = { paisePerPoint: number; minPoints: number };
@@ -113,7 +115,8 @@ export function PosForm({
   const [fields, setFields] = useState(EMPTY);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  // "orderId" is there once an order is saved, for the links to its slip or bill.
+  const [result, setResult] = useState<{ ok: boolean; message: string; orderId?: string; billOnly?: boolean } | null>(null);
   // What the coupon was worth, and for which code and bill.
   const [quote, setQuote] = useState<{ code: string; base: number; off?: number; problem?: string } | null>(null);
   const [checking, startCheck] = useTransition();
@@ -126,7 +129,7 @@ export function PosForm({
   // "Sent" lies over the screen, so it leaves by itself.
   useEffect(() => {
     if (!result?.ok) return;
-    const timer = setTimeout(() => setResult(null), 8000);
+    const timer = setTimeout(() => setResult(null), result.orderId ? 15000 : 8000);
     return () => clearTimeout(timer);
   }, [result]);
 
@@ -163,13 +166,13 @@ export function PosForm({
     .filter((entry) => entry.dishes.length);
   const feasts = category && !query ? [] : catalog.feasts.filter((feast) => feast.name.toLowerCase().includes(query));
 
-  const submit = () => {
-    const signature = JSON.stringify([lines, kind, table, fields]);
+  const submit = (billOnly = false) => {
+    const signature = JSON.stringify([lines, kind, table, fields, billOnly]);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: newKey() };
     setResult(null);
     startTransition(async () => {
       try {
-        const saved = await placeCounterOrder({
+        const saved = await (billOnly ? placeBillOnly : placeCounterOrder)({
           key: attempt.current!.key,
           kind,
           tableId: kind === "table" ? table : null,
@@ -190,7 +193,14 @@ export function PosForm({
         setLines([]);
         setFields(EMPTY);
         const share = saved.payoutPaise === null ? "" : ` · you get ${formatPaise(saved.payoutPaise)}`;
-        setResult({ ok: true, message: `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}` });
+        setResult({
+          ok: true,
+          orderId: saved.orderId,
+          billOnly,
+          message: billOnly
+            ? `Bill #${saved.orderNo} paid · ${formatPaise(saved.totalPaise)} · not sent to the kitchen`
+            : `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}`,
+        });
         // Back to the dishes, ready for the next customer.
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch {
@@ -236,6 +246,13 @@ export function PosForm({
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section aria-label="Dishes" className="flex min-w-0 flex-col gap-3">
+        <VoiceOrder
+          catalog={catalog}
+          onAdd={(entries) => {
+            setResult(null);
+            setLines((current) => entries.reduce((all, entry) => addChoiceTimes(all, entry.choice, entry.qty), current));
+          }}
+        />
         <Input
           type="search"
           aria-label="Search dishes"
@@ -454,10 +471,31 @@ export function PosForm({
         >
           {result?.ok && !pending ? <CircleCheck aria-hidden="true" className="size-8 shrink-0" /> : null}
           {pending ? "" : result?.message}
+          {result?.ok && !pending && result.orderId ? (
+            <Link
+              href={`/admin/orders/${result.orderId}/${result.billOnly ? "bill" : "kot"}`}
+              target="_blank"
+              rel="noopener"
+              className="ml-auto shrink-0 text-base font-semibold underline underline-offset-4"
+            >
+              {result.billOnly ? "Print bill" : "Print KOT"}
+            </Link>
+          ) : null}
         </p>
         <Button type="submit" disabled={pending || summary.count === 0}>
           {pending ? "Sending…" : "Send to kitchen"}
         </Button>
+        {/* Drinks and packed food: paid now, finished now, no kitchen ticket. */}
+        {kind === "walk_in" || kind === "phone" ? (
+          <>
+            <Button type="button" variant="outline" disabled={pending || summary.count === 0} onClick={() => submit(true)}>
+              Bill only, no kitchen
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Bill only means paid now and finished: nothing goes to the kitchen. Use it for drinks and packed food.
+            </p>
+          </>
+        ) : null}
       </form>
     </div>
   );
