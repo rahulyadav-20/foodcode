@@ -32,6 +32,7 @@ const PERMISSIONS = {
   viewReports: ["owner", "manager"],
   viewProfit: ["owner"],
   manageGrowth: ["owner", "manager"],
+  usePrinter: ["owner", "manager", "cashier", "kitchen"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

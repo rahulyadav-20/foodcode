@@ -174,6 +174,70 @@ and a double tap makes one order.
   It still gets a bill number and takes stock off like any sale. It cannot be used
   for table, app or delivery orders.
 
+## Kitchen tickets that print by themselves (Printer screen)
+
+Every order that reaches the kitchen is printed as a KOT on its own, with no print window:
+a counter order, an app order, and a website order once it is accepted. A bill-only sale
+has no KOT. Each computer or phone has its own setting, because each has its own printer:
+**Admin → Printer** (owner, manager, cashier and kitchen). Keep this website open on the
+device that has the printer. Its top bar shows a printer button, green when all is well and
+red when something needs doing. A ticket is taken by one device at a time and marked done
+once printed (table `kot_prints`), so two devices never print the same ticket. Orders
+accepted in the last 45 minutes and not yet printed are printed when a printer is first
+switched on. The paper width (58 or 80 mm) is in Settings.
+
+Four ways to reach the printer. Choose one on the Printer screen, then press **Print a test
+ticket**:
+
+- **Print window.** Uses a printer installed on the computer. Silent when Chrome is started
+  with `--kiosk-printing` (steps on the Printer screen, for Windows and Mac).
+- **USB printer, straight from Chrome** (WebUSB), **Serial printer** (Web Serial: a COM-port
+  printer, or a Bluetooth printer paired to the computer) and **Bluetooth printer (Low
+  Energy)**. Chrome sends the ticket itself, in ESC/POS. Chrome or Edge only. On Windows a
+  USB printer is usually held by Windows' own driver, which Chrome cannot take over:
+  use Print window, or give it a WinUSB driver (the free Zadig program). The browser asks
+  once to allow the printer; after a reload a Bluetooth printer is connected again with
+  one tap on the red printer button (browsers insist on a tap).
+- **Network (Wi-Fi or cable) printer.** A website cannot reach a printer on your network,
+  so a small helper, [frontend/public/foodcode-printer.mjs](frontend/public/foodcode-printer.mjs)
+  (Node.js 18 or newer, nothing else to install), runs on one computer that stays on.
+  The owner makes a key on the Printer screen (shown once; only its hash is kept), then
+  runs `node foodcode-printer.mjs --site https://your-site --key fcp_… --printer 192.168.1.50`.
+  It sends tickets to port 9100. `--test` prints a test slip, `--once` checks once.
+  A new key ends the old one; **Turn it off** removes it. Wrong keys are limited to 30
+  per 10 minutes per address.
+
+Tickets show no prices. Letters outside plain English are shown as their nearest plain
+letters, because cheap printers cannot print Hindi or accents.
+
+## The counter without internet
+
+When the internet drops, the Counter screen keeps taking orders (production site only: it
+needs the browser's service worker, [frontend/public/foodcode-sw.js](frontend/public/foodcode-sw.js)):
+
+- The Counter page and its files are kept in the browser after the first visit while online,
+  so the page opens even with no internet. The kept copy is only used when the website
+  cannot be reached, and it is cleared when the sign-in screen is shown.
+- **Send to kitchen** or **Bill only** then saves the order on that device with a
+  temporary number (`OFF-1`, `OFF-2`…) and clears the bill for the next customer. If this
+  device has a printer set up, the kitchen slip prints at once with that number, and the
+  order is marked printed so it is not printed again later.
+- A banner lists the saved orders. They are sent oldest first as soon as the website
+  answers (immediately when the internet returns, otherwise every 15 seconds, or press
+  **Send now**). The same key is used each time, so an order that did arrive the first
+  time is never made twice. The order note says where it came from ("Taken offline as
+  OFF-3, slip already printed").
+- If the website refuses a saved order (a dish sold out meanwhile, for example), it is set
+  aside with the reason, for a person to **Try again** or **Delete**.
+
+What it cannot do: **coupons and points need the internet**, so an order with either is not
+saved (the bill stays on screen). A real order number, the bill number and the kitchen
+screen only exist after the order is sent: with no printer on this device, tell the
+kitchen yourself. If the connection hangs after the order has already arrived, the slip
+can come out twice (the order itself never does). Saved orders live in that browser:
+clearing the browser's data, or a different computer, loses them. Up to 200 can be saved.
+Reports and stock count an order only after it is sent.
+
 ## Discount
 
 Under **Admin → Discounts**, tick **Discount is on**, type a percentage and press
@@ -534,8 +598,8 @@ site is down.
 | ------------ | ---------------------------------------------------- |
 | Owner        | Everything, the Database screen included             |
 | Manager      | All but staff accounts, profit and the Database      |
-| Cashier      | Overview, orders, counter, bookings, customers, closing |
-| Kitchen      | Kitchen screen only: no prices or customer details   |
+| Cashier      | Overview, orders, counter, bookings, customers, closing, printer |
+| Kitchen      | Kitchen screen and the Printer screen: no prices or customer details |
 | Store keeper | Inventory only                                       |
 | Delivery rider | Deliveries screen only                             |
 

@@ -81,6 +81,7 @@ export const SCREEN_ART: Record<string, Art> = {
   "/admin/customers": "mobile",
   "/admin/data": "abacus",
   "/admin/closing": "moneyBag",
+  "/admin/printer": "receipt",
   "/admin/menu": "plate",
   "/admin/categories": "dividers",
   "/admin/feasts": "party",

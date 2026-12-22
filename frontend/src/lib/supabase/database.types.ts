@@ -391,6 +391,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"kot_prints": {
+                  Row: {
+                    "claimed_at": string | null,"order_id": string,"printed_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string | null,"order_id": string,"printed_at"?: string | null
+                  }
+                  Update: {
+                    "claimed_at"?: string | null,"order_id"?: string,"printed_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kot_prints_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"loyalty_transactions": {
                   Row: {
                     "created_at": string,"customer_id": string,"id": number,"kind": string,"order_id": string | null,"points": number
@@ -1044,6 +1064,9 @@ isOneToOne: false
 "check_phone_code":
 { Args: { "p_code": string,"p_phone": string }; Returns: boolean
                            },
+"claim_kot":
+{ Args: { "p_order_id": string }; Returns: boolean
+                           },
 "claim_notifications":
 { Args: { "p_limit": number }; Returns: {
               "attempts": number,
@@ -1104,6 +1127,9 @@ isOneToOne: false
 "distance_m":
 { Args: { "p_lat1": number,"p_lat2": number,"p_lng1": number,"p_lng2": number }; Returns: number
                            },
+"finish_kot":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
 "fix_attendance":
 { Args: { "p_id": string,"p_in": string,"p_out": string }; Returns: undefined
                            },
@@ -1124,6 +1150,11 @@ isOneToOne: false
                            },
 "kitchen_orders":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"kot_ready":
+{ Args: { "p_limit"?: number }; Returns: {
+              "id": string
+            }[]
                            },
 "log_order_event":
 { Args: { "p_action": string,"p_details": Json,"p_order_id": string,"p_staff_id": string }; Returns: undefined

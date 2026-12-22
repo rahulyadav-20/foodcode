@@ -21,6 +21,7 @@ const MENU: { title: string; tone: Tone; links: (MenuLink & { permission?: Permi
       { href: "/admin/bookings", label: "Bookings", permission: "manageBookings" },
       { href: "/admin/customers", label: "Customers", permission: "manageCustomers" },
       { href: "/admin/closing", label: "Closing", permission: "manageOrders" },
+      { href: "/admin/printer", label: "Printer", permission: "usePrinter" },
     ],
   },
   {

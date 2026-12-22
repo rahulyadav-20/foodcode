@@ -16,7 +16,12 @@ import { appPayout, type AppRates } from "@/lib/app-payout";
 import { discountLabel, discountOffPaise, oneDiscount } from "@/lib/discount";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { newKey } from "@/lib/new-key";
-import { APP_LABELS, isApp } from "@/lib/orders/status";
+import { browserStore } from "@/lib/offline/browser";
+import { enqueue, markPrinted, withTimeout } from "@/lib/offline/queue";
+import { APP_LABELS, isApp, TYPE_LABELS } from "@/lib/orders/status";
+import { useDevice } from "@/lib/print/device";
+import { printTicket } from "@/lib/print/run";
+import type { Ticket } from "@/lib/print/ticket";
 import { addChoice, addChoiceTimes, lineKey, setQty, summarize, type CartLine, type Choice } from "@/lib/site/cart";
 import type { Catalog, Dish } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
@@ -99,6 +104,7 @@ export function PosForm({
   coupons,
   loyalty,
   rates,
+  paperWidthMm = 80,
 }: {
   catalog: Catalog;
   tables: { id: string; name: string }[];
@@ -108,7 +114,10 @@ export function PosForm({
   loyalty: CounterLoyalty | null;
   /** What each delivery app keeps. */
   rates: AppRates;
+  /** The kitchen printer's paper, for slips printed without internet. */
+  paperWidthMm?: 58 | 80;
 }) {
+  const device = useDevice();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [kind, setKind] = useState<Kind>("walk_in");
   const [tableId, setTableId] = useState<string | null>(null);
@@ -116,7 +125,8 @@ export function PosForm({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   // "orderId" is there once an order is saved, for the links to its slip or bill.
-  const [result, setResult] = useState<{ ok: boolean; message: string; orderId?: string; billOnly?: boolean } | null>(null);
+  // "kept" is an order saved on this device because the internet was down.
+  const [result, setResult] = useState<{ ok: boolean; message: string; orderId?: string; billOnly?: boolean; kept?: boolean } | null>(null);
   // What the coupon was worth, and for which code and bill.
   const [quote, setQuote] = useState<{ code: string; base: number; off?: number; problem?: string } | null>(null);
   const [checking, startCheck] = useTransition();
@@ -129,7 +139,7 @@ export function PosForm({
   // "Sent" lies over the screen, so it leaves by itself.
   useEffect(() => {
     if (!result?.ok) return;
-    const timer = setTimeout(() => setResult(null), result.orderId ? 15000 : 8000);
+    const timer = setTimeout(() => setResult(null), result.orderId || result.kept ? 15000 : 8000);
     return () => clearTimeout(timer);
   }, [result]);
 
@@ -166,46 +176,113 @@ export function PosForm({
     .filter((entry) => entry.dishes.length);
   const feasts = category && !query ? [] : catalog.feasts.filter((feast) => feast.name.toLowerCase().includes(query));
 
+  /** The internet is down: keeps the order on this device, prints its slip if this device can, and carries on. */
+  const keepOffline = async (input: Record<string, unknown>, key: string, billOnly: boolean) => {
+    if (input.coupon || Number(input.points) > 0) {
+      setResult({
+        ok: false,
+        message: "The website cannot be reached, and coupons and points need it. Clear the coupon and points to save this order on this device, or wait for the internet.",
+      });
+      return;
+    }
+    let saved = null;
+    try {
+      saved = enqueue(browserStore, {
+        id: key,
+        billOnly,
+        input,
+        summary: `${summary.count} ${summary.count === 1 ? "item" : "items"}, ${formatPaise(total)}, ${app ?? KINDS.find(([value]) => value === kind)![1]}`,
+        kotPrinted: false,
+      });
+    } catch {
+      // The browser would not keep it: say so, never pretend.
+    }
+    if (!saved) {
+      setResult({ ok: false, message: "Not sent, and this device could not keep it. Check the connection and press the button again." });
+      return;
+    }
+    let slip = false;
+    if (!billOnly && device.method !== "off" && device.auto) {
+      const ticket: Ticket = {
+        number: saved.number,
+        where: app ? `${app} · ${fields.appRef.trim()}` : kind === "table" ? (tables.find((entry) => entry.id === table)?.name ?? TYPE_LABELS.dine_in) : TYPE_LABELS.takeaway,
+        at: new Date().toISOString(),
+        items: summary.lines.map((line) => ({ qty: line.line.qty, name: line.name, options: line.detail ? line.detail.split(", ") : [] })),
+        allergy: null,
+        note: fields.note.trim() || null,
+        cookMinutes: null,
+        widthMm: paperWidthMm,
+      };
+      try {
+        await printTicket(ticket, device);
+        markPrinted(browserStore, saved.id);
+        slip = true;
+      } catch {
+        // No slip: the message below tells the cashier to walk the order to the kitchen.
+      }
+    }
+    attempt.current = null;
+    setQuote(null);
+    setLines([]);
+    setFields(EMPTY);
+    setResult({
+      ok: true,
+      kept: true,
+      message: `${navigator.onLine ? "The website did not answer." : "No internet."} Saved as ${saved.number} · ${formatPaise(total)}. ${
+        billOnly ? "It is sent when the internet is back." : slip ? "Slip printed. It is sent when the internet is back." : "No slip came out, so tell the kitchen yourself."
+      }`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const submit = (billOnly = false) => {
     const signature = JSON.stringify([lines, kind, table, fields, billOnly]);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: newKey() };
+    const key = attempt.current.key;
     setResult(null);
     startTransition(async () => {
+      const input = {
+        key,
+        kind,
+        tableId: kind === "table" ? table : null,
+        ...fields,
+        // A code that loses to the discount is not sent.
+        coupon: quoted && !quoted.problem && !off.couponPaise ? "" : fields.coupon,
+        points,
+        // Boxes that are hidden for an app order must not stop it.
+        ...(app ? { phone: "", discount: "", coupon: "", points: 0, paid: false } : {}),
+        lines,
+      };
+      let saved: Awaited<ReturnType<typeof placeCounterOrder>>;
       try {
-        const saved = await (billOnly ? placeBillOnly : placeCounterOrder)({
-          key: attempt.current!.key,
-          kind,
-          tableId: kind === "table" ? table : null,
-          ...fields,
-          // A code that loses to the discount is not sent.
-          coupon: quoted && !quoted.problem && !off.couponPaise ? "" : fields.coupon,
-          points,
-          // Boxes that are hidden for an app order must not stop it.
-          ...(app ? { phone: "", discount: "", coupon: "", points: 0, paid: false } : {}),
-          lines,
-        });
-        if (!saved.ok) {
-          setResult({ ok: false, message: saved.message });
-          return;
-        }
-        attempt.current = null;
-        setQuote(null);
-        setLines([]);
-        setFields(EMPTY);
-        const share = saved.payoutPaise === null ? "" : ` · you get ${formatPaise(saved.payoutPaise)}`;
-        setResult({
-          ok: true,
-          orderId: saved.orderId,
-          billOnly,
-          message: billOnly
-            ? `Bill #${saved.orderNo} paid · ${formatPaise(saved.totalPaise)} · not sent to the kitchen`
-            : `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}`,
-        });
-        // Back to the dishes, ready for the next customer.
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!navigator.onLine) throw new Error("offline");
+        // A connection that hangs is as good as none.
+        saved = await withTimeout((billOnly ? placeBillOnly : placeCounterOrder)(input), 12_000);
       } catch {
-        setResult({ ok: false, message: "Not sent. Check the connection and press the button again." });
+        await keepOffline(input, key, billOnly);
+        return;
       }
+      if (!saved.ok) {
+        setResult({ ok: false, message: saved.message });
+        return;
+      }
+      attempt.current = null;
+      setQuote(null);
+      setLines([]);
+      setFields(EMPTY);
+      const share = saved.payoutPaise === null ? "" : ` · you get ${formatPaise(saved.payoutPaise)}`;
+      setResult({
+        ok: true,
+        orderId: saved.orderId,
+        billOnly,
+        message: billOnly
+          ? `Bill #${saved.orderNo} paid · ${formatPaise(saved.totalPaise)} · not sent to the kitchen`
+          : `Order #${saved.orderNo} sent to the kitchen · ${formatPaise(saved.totalPaise)}${share}`,
+      });
+      // The printer, if this device has one, need not wait for its next round.
+      if (!billOnly) window.dispatchEvent(new Event("fc-print-now"));
+      // Back to the dishes, ready for the next customer.
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
   };
 

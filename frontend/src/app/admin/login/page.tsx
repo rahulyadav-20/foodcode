@@ -8,6 +8,7 @@ import { TextField } from "@/components/admin/fields";
 import { homePathFor } from "@/lib/auth/roles";
 import { getCurrentStaff } from "@/lib/auth/session";
 import { signIn } from "./actions";
+import { ForgetOffline } from "./forget-offline";
 
 export const metadata: Metadata = { title: "Staff sign in", robots: { index: false } };
 
@@ -24,6 +25,7 @@ export default function LoginPage() {
         <Suspense fallback={null}>
           <RedirectIfSignedIn />
         </Suspense>
+        <ForgetOffline />
         <div className="flex flex-col items-center gap-1 text-center">
           <ArtIcon art="house" size={128} />
           <p className="font-heading text-xl font-extrabold">FOOD CODE</p>

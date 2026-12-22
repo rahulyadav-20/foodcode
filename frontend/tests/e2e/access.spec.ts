@@ -14,7 +14,7 @@ import {
 import { signIn } from "./helpers";
 
 test("signed-out visitors are sent to the login screen", async ({ page }) => {
-  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/data", "/admin/data/query", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/growth/campaigns", "/admin/google", "/admin/menu/import", "/admin/closing", "/admin/settings", "/admin/attendance"]) {
+  for (const path of ["/admin", "/admin/menu", "/admin/staff", "/admin/website", "/admin/kitchen", "/admin/orders", "/admin/pos", "/admin/tables", "/admin/bookings", "/admin/customers", "/admin/data", "/admin/data/query", "/admin/reports", "/admin/reports/export", "/admin/inventory", "/admin/expenses", "/admin/growth", "/admin/growth/campaigns", "/admin/google", "/admin/menu/import", "/admin/closing", "/admin/printer", "/admin/settings", "/admin/attendance"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
@@ -55,7 +55,7 @@ test.describe("kitchen role", () => {
     await signIn(page, kitchen);
     await expect(page).toHaveURL(/\/admin\/kitchen$/);
     const nav = page.getByRole("navigation", { name: "Admin" });
-    await expect(nav.getByRole("link")).toHaveText(["Kitchen", "Attendance"]);
+    await expect(nav.getByRole("link")).toHaveText(["Kitchen", "Printer", "Attendance"]);
 
     for (const path of [
       "/admin/menu",
@@ -193,6 +193,7 @@ const SCREENS: Record<string, [path: string, heading: string]> = {
   Bookings: ["/admin/bookings", "Bookings"],
   Customers: ["/admin/customers", "Customers"],
   Closing: ["/admin/closing", "Day closing"],
+  Printer: ["/admin/printer", "Printer"],
   Dishes: ["/admin/menu", "Dishes"],
   Categories: ["/admin/categories", "Categories"],
   Feasts: ["/admin/feasts", "Feasts"],
@@ -214,8 +215,8 @@ const EVERYTHING = Object.keys(SCREENS);
 const ACCESS = {
   owner: EVERYTHING,
   manager: EVERYTHING.filter((label) => label !== "Staff" && label !== "Database"),
-  cashier: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Attendance"],
-  kitchen: ["Kitchen", "Attendance"],
+  cashier: ["Overview", "Orders", "Counter", "Bookings", "Customers", "Closing", "Printer", "Attendance"],
+  kitchen: ["Kitchen", "Printer", "Attendance"],
   store_keeper: ["Inventory", "Attendance"],
   rider: ["Deliveries", "Attendance"],
 } as const;
@@ -264,6 +265,7 @@ test("on a phone the daily screens are in a row and the rest are under More", as
       "Bookings",
       "Customers",
       "Closing",
+      "Printer",
     ]);
     await expect(nav.getByRole("list", { name: "Setup" }).getByRole("link")).toHaveText(["Website", "Tables", "Settings", "Database"]);
     await nav.getByRole("link", { name: "Reports" }).click();

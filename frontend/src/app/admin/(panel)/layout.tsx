@@ -6,10 +6,12 @@ import { AdminBar, AdminSidebar, ScreenTone } from "@/components/admin/admin-nav
 import { ArtIcon } from "@/components/admin/art-icon";
 import { LiveOrders } from "@/components/admin/live-orders";
 import { LookSwitch } from "@/components/admin/look-switch";
+import { OfflineOrders } from "@/components/admin/offline-orders";
+import { PrintWatcher } from "@/components/admin/print-watcher";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { menuFor } from "@/lib/auth/menu";
-import { ROLE_LABELS, watchFor } from "@/lib/auth/roles";
+import { can, ROLE_LABELS, watchFor } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
 import { signOut } from "../login/actions";
 
@@ -44,6 +46,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </p>
           {watch ? <LiveOrders watch={watch} /> : null}
+          {can(staff.role, "usePrinter") ? <PrintWatcher /> : null}
           <LookSwitch />
           <form action={signOut}>
             <Button type="submit" variant="outline" size="sm" className="max-sm:size-11 max-sm:px-0">
@@ -67,7 +70,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="min-w-0 flex-1">
           <ScreenTone groups={groups}>
-            <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:gap-6 sm:py-6">{children}</main>
+            <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:gap-6 sm:py-6">
+              {can(staff.role, "manageOrders") ? <OfflineOrders /> : null}
+              {children}
+            </main>
           </ScreenTone>
         </div>
       </div>

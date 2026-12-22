@@ -47,6 +47,22 @@ How to use the staff screens. Read the part for your job, and "Everyone" first.
 Only drinks or packed food, nothing to cook? Press **Bill only, no kitchen**
 instead. It is paid and finished at once, and the kitchen never sees it.
 
+**If the internet drops:** keep working. Press **Send to kitchen** as usual. The order
+is saved on this device as **OFF-1**, **OFF-2**… and the screen says so. If this device
+has a printer, the kitchen slip comes out with that number. If no slip comes out, tell the
+kitchen yourself. The saved orders are listed at the top and are sent by themselves when
+the internet is back: you will see "OFF-1 is now order #1131". Coupons and points do not
+work without internet. If an order is shown as **Not taken**, read why, then press **Try
+again** or **Delete**.
+
+### Printing kitchen slips by themselves (Printer)
+
+Open **Printer** on the computer or phone that has the kitchen printer, choose how it
+prints, press **Print a test ticket**, and tick **Print the kitchen ticket of every accepted
+order on this device**. Keep FOOD CODE open on that screen. The printer button at the top is
+green when all is well. If it turns red, press it: it says what is wrong (printer off, no
+paper, not connected).
+
 ### A Swiggy, Zomato or Toing order (Counter)
 
 Add the dishes, choose the app, type the **order number** and the **order value**

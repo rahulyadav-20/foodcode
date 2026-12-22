@@ -151,6 +151,7 @@ for (const size of SIZES) {
       ["feedback", "/admin/growth/feedback", "Feedback"],
       ["attendance", "/admin/attendance", "Attendance"],
       ["closing", "/admin/closing", "Day closing"],
+      ["printer", "/admin/printer", "Printer"],
       ["settings", "/admin/settings", "Settings"],
       ["tables", "/admin/tables", "Tables"],
       ["data", "/admin/data", "Database"],

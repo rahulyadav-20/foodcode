@@ -301,6 +301,8 @@ export const posOrderSchema = z
     paid: z.boolean(),
     coupon: z.string().trim().toUpperCase().max(20, "That code is too long.").default(""),
     points: z.coerce.number().int().min(0).max(1_000_000).default(0),
+    /** An order taken without internet whose kitchen slip already came out of the counter's printer. */
+    kotPrinted: z.boolean().default(false),
     lines: orderLines,
   })
   .refine((order) => order.kind !== "phone" || order.phone, {

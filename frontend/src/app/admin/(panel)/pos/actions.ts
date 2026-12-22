@@ -77,9 +77,11 @@ async function place(input: unknown, billOnly: boolean): Promise<PosResult> {
     return { ok: false, message: orderError(twice ? "app_ref_used" : error.message, error.details) };
   }
 
+  const saved = data as { id: string; order_no: number; total_paise: number; payout_paise?: number | null };
+  // The slip came out of the counter's own printer while the internet was down: no second one.
+  if (order.kotPrinted && !billOnly) await db.rpc("finish_kot", { p_order_id: saved.id });
   sendWaitingMessages();
   revalidatePath("/admin", "layout");
-  const saved = data as { id: string; order_no: number; total_paise: number; payout_paise?: number | null };
   return { ok: true, orderId: saved.id, orderNo: saved.order_no, totalPaise: saved.total_paise, payoutPaise: saved.payout_paise ?? null };
 }
 
